@@ -18,7 +18,7 @@ Y
 ); [ -n "$X" ] && { adb shell input tap $X; return 0; }; sleep 2; done; echo "  no encontré: $1"; return 1; }
 hay() { for i in 1 2 3 4 5; do adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml build/u.xml >/dev/null 2>&1; grep -q "$1" build/u.xml && return 0; sleep 2; done; return 1; }
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS
-adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 8; foto 1-app
+adb shell am start -W -n $P/.MainActivity; sleep 8; adb shell dumpsys activity activities | grep ResumedActivity | head -2; foto 1-app
 ok "abre con las fichas puestas, sin llave" 'hay "A-frame" && ! grep -qi "falta la llave" build/u.xml'
 adb shell am start -W -n $W/.Chat --es chat Alguien >/dev/null; sleep 2; adb shell cmd statusbar expand-notifications; sleep 3; foto 2-aviso; toca "Enviar ficha"; sleep 6; foto 3-panel
 ok "el aviso abre el panel encima del chat" 'adb shell dumpsys activity activities | grep ResumedActivity | grep -q PanelActivity'
@@ -35,14 +35,14 @@ adb shell am start -W -f 0x10008000 -n $W/.Chat --es exporta "Ana_Prueba" --es t
 ok "contacto con nombre guardado: registra y se escoge en WhatsApp" '[ $(visto "RECIBE 2 imagenes.*jid null") = 2 ] && reg | grep -q "Ana Prueba"'
 adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; toca "Contactos"; sleep 2; foto 7-contactos; toca ".57 300 000 0000"; sleep 2; foto 8-contacto
 # ---------- El botón: de aquí en adelante no se usa uiautomator, porque apaga la accesibilidad ----------
-adb logcat -c; adb shell settings put secure enabled_accessibility_services $P/$P.Servicio; adb shell settings put secure accessibility_enabled 1; sleep 3
+adb logcat -d > build/log1.txt; adb logcat -c; adb shell settings put secure enabled_accessibility_services $P/$P.Servicio; adb shell settings put secure accessibility_enabled 1; sleep 3
 chat() { adb shell am start -W -n $W/.Chat "$@" >/dev/null; sleep 4; }; espera() { for i in $(seq 1 "$2"); do adb logcat -d -s FALSO:V CAMPANA:V | grep -q "$1" && return; sleep 1; done; }
-B() { adb shell dumpsys window windows | grep -c "ty=ACCESSIBILITY_OVERLAY"; }
+B() { adb exec-out screencap -p > build/boton.png; python3 -c "from PIL import Image; r,g,b=Image.open('build/boton.png').convert('RGB').getpixel(($bx,$by-19*$D/160))[:3]; print(int(r>170 and 40<g<90 and b<40))"; }
 S=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); X=${S%x*}; Y=${S#*x}; D=$(adb shell wm density | grep -oE '[0-9]+' | tail -1); bx=$((X-37*D/160)); by=$((Y*62/100+27*D/160))
 adb shell am start -W -f 0x10008000 -n $W/.Chat --es chat Mama --es dice "ya_llegaste" >/dev/null; sleep 5
 ok "un chat que no es de un producto no se guarda" '! reg | grep -qi "mama"'
 chat --es chat "+57_301_000_0000" --es dice "Hola,_quiero_informacion_del_aframe" --es anuncio "Cabaña_desde_11_millones"; sleep 2; foto b1-chat
-ok "el botón sale en el chat" '[ $(B) -ge 1 ]'
+ok "el botón sale en el chat" '[ $(B) = 1 ]'
 ok "registra solo, sin tocar nada: mensaje, anuncio y producto" 'reg | grep -q "\"contacto\":\"+57 301 000 0000\"" && reg | grep -q "11 millones" && reg | grep -q "\"solo\":true"'
 adb shell input swipe $bx $by $bx $by 1100; espera "TEXTO a" 30; sleep 2; foto b2-enviado
 ok "toque largo: dos imágenes y el texto, solos, a ese número" '[ $(visto "RECIBE 2 imagenes.*jid 573010000000@s.whatsapp.net") = 1 ] && [ $(visto "IMAGENES 2 a +57 301 000 0000") = 1 ] && [ $(visto "TEXTO a +57 301 000 0000: Hola, gracias") = 1 ] && [ $(visto "TEXTO a") = 1 ]'
@@ -55,5 +55,5 @@ ok "con un mensaje a medio escribir no envía nada" '[ $(visto " a +57 311 111 1
 chat --es chat "+57_322_222_2222" --es dice "buenas"; adb shell input swipe $bx $by $bx $by 1100; sleep 6; foto b5-duda; ok "si no sabe el producto no envía" '[ $(visto " a +57 322 222 2222") = 0 ]'; adb shell input keyevent 4; sleep 1
 adb shell input keyevent 3; sleep 4; foto b6-inicio; ok "fuera de WhatsApp no sale el botón" '[ $(B) = 0 ]'
 adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 5; foto b7-app
-adb logcat -d | grep -A3 -E "FATAL EXCEPTION|chromium.*Uncaught" | grep -E "Process: (co.handeress|com.whatsapp)|Uncaught" | head -20 | tee build/errores.txt; adb logcat -d -s FALSO:V CAMPANA:V > build/falso.txt; reg > build/registros.json; ok "no se cayó" '[ ! -s build/errores.txt ]'
+{ cat build/log1.txt; adb logcat -d; } | grep -A3 -E "FATAL EXCEPTION|chromium.*Uncaught" | grep -E "Process: (co.handeress|com.whatsapp)|Uncaught" | head -20 | tee build/errores.txt; adb logcat -d -s FALSO:V CAMPANA:V > build/falso.txt; gzip -f build/log1.txt; reg > build/registros.json; ok "no se cayó" '[ ! -s build/errores.txt ]'
 exit $MAL

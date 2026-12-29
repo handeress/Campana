@@ -124,7 +124,7 @@ public final class Servicio extends AccessibilityService {
                         List<AccessibilityNodeInfo> s = new ArrayList<>(); for (AccessibilityNodeInfo f : fil) if (Lectura.txt(f).equals(a)) s.add(f);
                         if (s.size() == 1 && toca(s.get(0))) { escogio = true; click = t; } else if (!avisado) { avisado = true; fin = t + 60000; avisa(s.isEmpty() ? "Escoge a " + a + " en la lista y yo sigo" : "Hay más de uno con ese nombre. Escoge a " + a + " y yo sigo", 0); }
                         if (avisado && e != null && e.isEnabled()) { escogio = true; click = t; }
-                    } else if (e != null && e.isEnabled() && t - click > 1500 && clicks < 2 && toca(e)) { click = t; if (fil.isEmpty()) clicks++; }
+                    } else if (e != null && e.isEnabled() && t - click > (fil.isEmpty() ? 900 : 5000) && clicks < 1 && toca(e)) { click = t; if (fil.isEmpty()) clicks++; }   // un solo toque: repetirlo mandaba las imágenes dos veces
                 }
             }
             h.postDelayed(this::mira, 350);

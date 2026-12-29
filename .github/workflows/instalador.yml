@@ -1,0 +1,12 @@
+name: Instalador en Windows
+on:
+  push: {branches: [main], paths: ['instalador/**', '.github/workflows/instalador.yml']}
+  workflow_dispatch:
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: .\instalador\prueba.ps1
+        shell: powershell

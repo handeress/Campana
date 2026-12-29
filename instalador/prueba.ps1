@@ -1,0 +1,35 @@
+# Prueba el instalador en Windows con un adb de mentiras, y que la herramienta de Google sí baje.
+$ErrorActionPreference='Stop'; $mal=0; $d="$env:RUNNER_TEMP\camp"; New-Item -ItemType Directory -Force "$d\con espacio" | Out-Null; $d="$d\con espacio"; Copy-Item 'instalador\Instalar Campana.bat' $d
+function ok($n,$b,$x){ if($b){"OK    $n"}else{"FALLA $n`n$x"; $script:mal=1} }
+$falso=@'
+@echo off
+echo %*>>"%REG%"
+if "%1"=="devices" (
+  echo List of devices attached
+  if exist "%REG%.con" echo adb-abc123-XyZ._adb-tls-connect._tcp	device
+  exit /b 0
+)
+if "%1"=="pair" (
+  if "%3"=="111111" ( echo Failed: Wrong code & exit /b 1 )
+  echo Successfully paired
+  if not "%MODO%"=="manual" echo x>"%REG%.con"
+  exit /b 0
+)
+if "%1"=="connect" ( echo connected to %2 & echo x>"%REG%.con" & exit /b 0 )
+if "%1"=="-s" (
+  if "%MODO%"=="restringe" ( echo Failure [INSTALL_FAILED_USER_RESTRICTED: Install canceled by user] & exit /b 1 )
+  echo Success & exit /b 0
+)
+exit /b 0
+'@
+Set-Content "$d\adb.cmd" $falso -Encoding ascii
+function corre($modo,$ent){ $env:ADB_PRUEBA="$d\adb.cmd"; $env:MODO=$modo; $env:REG="$d\reg.txt"; Remove-Item "$d\reg.txt*" -ErrorAction SilentlyContinue; Set-Content "$d\ent.txt" $ent -Encoding ascii; $o = cmd /c "`"$d\Instalar Campana.bat`" < `"$d\ent.txt`" 2>&1" | Out-String; $script:reg = if(Test-Path "$d\reg.txt"){Get-Content "$d\reg.txt" -Raw}else{''}; $o }
+$o=corre 'normal' @('192.168.1.5:37123','123456'); ok 'sin el APK al lado lo dice' ($o -match 'Falta Campana.apk') $o
+Set-Content "$d\Campana.apk" 'x'
+$o=corre 'normal' @('192.168.1.5:37123','123456'); ok 'vincula, se conecta solo e instala' (($o -match 'LISTO') -and ($reg -match 'pair 192.168.1.5:37123 123456') -and ($reg -match 'install -r Campana.apk')) "$o`n$reg"
+$o=corre 'manual' @('192.168.1.5:37123','123456','192.168.1.5:40001'); ok 'si no se conecta solo, pide el otro puerto' (($o -match 'LISTO') -and ($reg -match 'connect 192.168.1.5:40001')) "$o`n$reg"
+$o=corre 'normal' @('192.168.1.5:37123','111111'); ok 'codigo malo: lo explica y no instala' (($o -match 'No se vinculo') -and -not ($reg -match 'install')) "$o`n$reg"
+$o=corre 'restringe' @('192.168.1.5:37123','123456'); ok 'Xiaomi lo restringe: dice que falta prender' (($o -match 'NO se instalo') -and ($o -match 'Instalar via USB')) "$o`n$reg"
+Remove-Item Env:ADB_PRUEBA; Set-Content "$d\ent.txt" @('192.0.2.1:1','000000') -Encoding ascii
+$o = cmd /c "`"$d\Instalar Campana.bat`" < `"$d\ent.txt`" 2>&1" | Out-String; ok 'baja la herramienta de Google y llega a vincular' ((Test-Path "$d\platform-tools\adb.exe") -and ($o -match 'No se vinculo')) $o
+exit $mal

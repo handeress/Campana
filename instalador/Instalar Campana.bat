@@ -1,0 +1,78 @@
+@echo off
+rem Instala Campana en el celular por Wi-Fi, con la herramienta oficial de Google (adb). No necesita cable.
+setlocal EnableExtensions EnableDelayedExpansion
+cd /d "%~dp0"
+title Instalar Campana
+echo.
+echo   INSTALAR CAMPANA EN EL CELULAR, SIN CABLE
+echo   =========================================
+echo.
+if not exist "Campana.apk" (
+  echo   Falta Campana.apk junto a este archivo.
+  echo   Saca los dos archivos del ZIP a una carpeta y vuelve a abrir este.
+  goto fin
+)
+set "ADB=%~dp0platform-tools\adb.exe"
+if defined ADB_PRUEBA set "ADB=%ADB_PRUEBA%"
+if not exist "%ADB%" (
+  echo   Bajando la herramienta de Google, solo esta vez...
+  powershell -NoProfile -Command "$ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol='Tls12'; Invoke-WebRequest 'https://dl.google.com/android/repository/platform-tools-latest-windows.zip' -OutFile 'pt.zip' -UseBasicParsing; Expand-Archive 'pt.zip' -DestinationPath '.' -Force; Remove-Item 'pt.zip'"
+)
+if not exist "%ADB%" (
+  echo   No se pudo bajar. Revisa el internet y vuelve a abrir este archivo.
+  goto fin
+)
+call "%ADB%" start-server >nul 2>&1
+call :busca
+if defined DEV goto instala
+echo   En el celular, conectado al MISMO Wi-Fi que este PC:
+echo     Ajustes, Ajustes adicionales, Opciones de desarrollador,
+echo     Depuracion inalambrica, Vincular con codigo.
+echo.
+set /p "DIR=  1. Escribe la direccion IP y puerto que sale ahi: "
+set /p "COD=  2. Escribe el codigo de 6 numeros: "
+echo.
+call "%ADB%" pair %DIR% %COD%
+if errorlevel 1 (
+  echo.
+  echo   No se vinculo. El codigo cambia cada vez: cierralo en el celular, abrelo otra vez y repite.
+  goto fin
+)
+for /l %%i in (1,1,8) do if not defined DEV (
+  timeout /t 1 /nobreak >nul 2>&1
+  call :busca
+)
+if defined DEV goto instala
+echo.
+echo   Ya quedo vinculado. Cierra el codigo en el celular y mira la pantalla de Depuracion inalambrica.
+set /p "DIR=  3. Escribe la direccion IP y puerto que sale ARRIBA (es otro puerto): "
+call "%ADB%" connect %DIR%
+call :busca
+if not defined DEV (
+  echo   No se pudo conectar. Mandale a Claude una foto de esta ventana.
+  goto fin
+)
+:instala
+echo.
+echo   Instalando... Si el celular pregunta, acepta.
+call "%ADB%" -s "%DEV%" install -r Campana.apk > resultado.txt 2>&1
+type resultado.txt
+findstr /c:"Success" resultado.txt >nul
+if errorlevel 1 (
+  echo.
+  echo   NO se instalo. Mandale a Claude una foto de esta ventana.
+  findstr /c:"USER_RESTRICTED" resultado.txt >nul && echo   Falta prender "Instalar via USB" en Opciones de desarrollador.
+  goto fin
+)
+echo.
+echo   LISTO. Abre Campana en el celular y toca Prender.
+echo   Ya puedes apagar la Depuracion inalambrica.
+:fin
+echo.
+if not defined ADB_PRUEBA pause
+exit /b
+
+:busca
+set "DEV="
+for /f "skip=1 tokens=1,2" %%a in ('call "%ADB%" devices') do if "%%b"=="device" if not defined DEV set "DEV=%%a"
+exit /b
