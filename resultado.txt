@@ -1,0 +1,81 @@
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
+Starting: Intent { cmp=co.handeress.campana/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: co.handeress.campana/.MainActivity
+TotalTime: 3733
+WaitTime: 3737
+Complete
+    topResumedActivity=ActivityRecord{d69de92 u0 co.handeress.campana/.MainActivity t8}
+  ResumedActivity: ActivityRecord{d69de92 u0 co.handeress.campana/.MainActivity t8}
+OK    abre con las fichas puestas, sin llave
+OK    el aviso abre el panel encima del chat
+OK    sin chat: pasa imágenes y texto, y allá se escoge la persona
+OK    sin chat no inventa contactos
+OK    chat exportado: marca solo el baño y va directo a ese número
+OK    queda el contacto con fecha, hora, mensaje y respuesta
+OK    contacto con nombre guardado: registra y se escoge en WhatsApp
+OK    un chat que no es de un producto no se guarda
+OK    el botón sale en el chat
+OK    registra solo, sin tocar nada: mensaje, anuncio y producto
+OK    toque largo: primero deja puesto el texto, sin enviarlo y sin abrir fotos
+OK    él toca Enviar: sale el texto y se abren las fotos en ese chat, sin enviarlas
+OK    él toca Enviar: salen las fotos una vez y queda anotado con el seguimiento
+1 2 [] True completo seguir
+OK    el campo vacío que dice Mensaje no se toma por borrador
+OK    anota sola la respuesta y quita el recordatorio
+OK    atrás cierra el panel sin enviar
+OK    usuario sin número: lo escoge en la lista y queda en la vista previa
+OK    y se envía a esa persona
+OK    PDF con su nombre y enlace en el texto, solo lo que preguntó
+1 0 ['Planos V1.pdf'] True completo seguir
+OK    si se va del chat sin enviar el texto, no abre fotos ni anota nada
+OK    si envía el texto y se devuelve de las fotos, anota solo el texto
+1 0 [] True parcial seguir
+OK    con un mensaje a medio escribir no toca nada, y lo dice
+OK    si WhatsApp le cambia el nombre interno a Enviar, igual funciona y anota
+OK    si no se abren las imágenes lo dice, y el texto queda anotado
+OK    si no sabe el producto no envía
+OK    fuera de WhatsApp no sale el botón
+  interruptor en: 952 426
+OK    apagado: no sale el botón ni registra a nadie
+OK    prendido otra vez: vuelve el botón y registra
+build/r.json: 1 file pushed, 0 skipped. 139.1 MB/s (7748 bytes in 0.000s)
+SELinux: Loaded file context from:
+		/system/etc/selinux/plat_file_contexts
+		/system_ext/etc/selinux/system_ext_file_contexts
+		/vendor/etc/selinux/vendor_file_contexts
+OK    aviso diario: dice cuántos por seguir, sin nombres
+OK    el aviso diario queda programado
+OK    si el sistema mata la app, el botón vuelve sin abrirla
+OK    no sale en las apps recientes
+  com.otra/com.otra.Servicio:co.handeress.campana/co.handeress.campana.Servicio
+OK    con el permiso, el botón caído se prende solo y no toca los servicios de otras apps
+  acceso rápido: 0 1
+OK    acceso rápido: apaga y prende sin abrir la app
+build/d.json: 1 file pushed, 0 skipped. 30.6 MB/s (1333 bytes in 0.000s)
+SELinux: Loaded file context from:
+		/system/etc/selinux/plat_file_contexts
+		/system_ext/etc/selinux/system_ext_file_contexts
+		/vendor/etc/selinux/vendor_file_contexts
+build/d.json: 1 file pushed, 0 skipped. 36.4 MB/s (1333 bytes in 0.000s)
+SELinux: Loaded file context from:
+		/system/etc/selinux/plat_file_contexts
+		/system_ext/etc/selinux/system_ext_file_contexts
+		/vendor/etc/selinux/vendor_file_contexts
+  campaña terminada y corriendo: 0 1
+OK    cuando termina la campaña se apaga solo, y vuelve cuando corre otra
+build/bueno.zip: 1 file pushed, 0 skipped. 357.2 MB/s (41270 bytes in 0.000s)
+SELinux: Loaded file context from:
+		/system/etc/selinux/plat_file_contexts
+		/system_ext/etc/selinux/system_ext_file_contexts
+		/vendor/etc/selinux/vendor_file_contexts
+build/malo.zip: 1 file pushed, 0 skipped. 469.0 MB/s (41270 bytes in 0.000s)
+SELinux: Loaded file context from:
+		/system/etc/selinux/plat_file_contexts
+		/system_ext/etc/selinux/system_ext_file_contexts
+		/vendor/etc/selinux/vendor_file_contexts
+OK    una actualización sin la firma no entra
+OK    una actualización firmada entra sin el PC
+OK    no se cayó
