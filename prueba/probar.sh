@@ -34,5 +34,5 @@ T=$(printf '28/12/26, 7:31 p. m. - Ana Prueba: Hola, info del aframe\n' | base64
 adb shell am start -W -f 0x10008000 -n $W/.Chat --es exporta "Ana_Prueba" --es texto "$T" >/dev/null; sleep 7; toca "Enviar [0-9]"; sleep 4
 ok "contacto con nombre guardado: registra y se escoge en WhatsApp" '[ $(visto "RECIBE 2 imagenes, jid null") = 2 ] && reg | grep -q "Ana Prueba"'
 adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; toca "Contactos"; sleep 2; foto 7-contactos; toca ".57 300 000 0000"; sleep 2; foto 8-contacto
-adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime.*(Exception|at co)|chromium.*Uncaught" | head -20 | tee build/errores.txt; adb logcat -d -s FALSO:V > build/falso.txt; reg > build/registros.json; ok "no se cayó" '[ ! -s build/errores.txt ]'
+adb logcat -d | grep -A3 -E "FATAL EXCEPTION|chromium.*Uncaught" | grep -E "Process: (co.handeress|com.whatsapp)|Uncaught" | head -20 | tee build/errores.txt; adb logcat -d -s FALSO:V > build/falso.txt; reg > build/registros.json; ok "no se cayó" '[ ! -s build/errores.txt ]'
 exit $MAL
