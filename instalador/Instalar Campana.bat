@@ -49,27 +49,34 @@ set "R="
 set /p "R=  Oprime ENTER para buscarlo otra vez, o escribe W y ENTER para hacerlo por Wi-Fi: "
 echo.
 if /i not "%R%"=="W" goto cable
-echo   En el celular, conectado al MISMO Wi-Fi que este PC:
-echo     Ajustes, Ajustes adicionales, Opciones de desarrollador,
-echo     Depuracion inalambrica, Vincular con codigo.
+echo   En el celular, conectado al MISMO Wi-Fi que este PC, abre:
+echo     Ajustes, Ajustes adicionales, Opciones de desarrollador, Depuracion inalambrica.
 echo.
-set /p "DIR=  1. Escribe la direccion IP y puerto que sale ahi: "
-set /p "COD=  2. Escribe el codigo de 6 numeros: "
+set /p "DIR=  1. Escribe la direccion IP y puerto que sale en esa pantalla: "
 echo.
-call "%ADB%" pair %DIR% %COD%
+call "%ADB%" connect %DIR% >nul 2>&1
+call :busca
+if defined DEV goto instala
+echo   Falta vincular este PC, solo esta vez. En esa misma pantalla toca "Vincular con codigo".
+echo.
+set /p "DIV=  2. Escribe la direccion IP y puerto que sale en la ventana del codigo: "
+set /p "COD=  3. Escribe el codigo de 6 numeros: "
+echo.
+call "%ADB%" pair %DIV% %COD%
 if errorlevel 1 (
   echo.
   echo   No se vinculo. El codigo cambia cada vez: cierralo en el celular, abrelo otra vez y repite.
   goto fin
 )
-for /l %%i in (1,1,8) do if not defined DEV (
+for /l %%i in (1,1,6) do if not defined DEV (
+  call "%ADB%" connect %DIR% >nul 2>&1
   ping -n 2 127.0.0.1 >nul
   call :busca
 )
 if defined DEV goto instala
 echo.
 echo   Ya quedo vinculado. Cierra el codigo en el celular y mira la pantalla de Depuracion inalambrica.
-set /p "DIR=  3. Escribe la direccion IP y puerto que sale ARRIBA (es otro puerto): "
+set /p "DIR=  4. Escribe otra vez la direccion IP y puerto que sale ARRIBA: "
 call "%ADB%" connect %DIR%
 call :busca
 if not defined DEV (

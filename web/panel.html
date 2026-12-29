@@ -34,7 +34,7 @@ function pinta(){const P=L.lista(I,'producto'),S=L.lista(I,'post').filter(s=>!pr
  ((CH||SV)&&S.length?`<h2>Viene del post</h2><select id="post" aria-label="Post" style="margin-top:6px"><option value="">No sé</option>${S.map(s=>`<option value="${s.id}" ${s.id===post?'selected':''}>${E(s.nombre)}</option>`).join('')}</select>`:'')+
  `<button class="lk" id="ver">${ver?'Ocultar el mensaje':'Ver y corregir el mensaje'}</button>${ver?`<textarea id="man" rows="8" aria-label="Mensaje completo">${E(texto())}</textarea>`:''}`;
  crece();pie()}
-const crece=()=>document.querySelectorAll('textarea').forEach(t=>{t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,260)+'px'});
+const crece=()=>innerWidth&&document.querySelectorAll('textarea').forEach(t=>{t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,260)+'px'});
 function pie(){const a=armado(),t=texto().trim(),n=a.imgs.length;$('#env').disabled=!t&&!n;$('#env').textContent=!t&&!n?'Marca qué enviar':'Enviar '+[n&&(n===1?'1 imagen':n+' imágenes'),t&&'texto'].filter(Boolean).join(' y ')}
 function enviar(){const a=armado(),t=texto().trim();if(!t&&!a.imgs.length)return;const r=registro();Panel.enviar(JSON.stringify({contacto:X.contacto||'',numero:X.numero||'',texto:t,imgs:a.imgs,contenido:a.nombres.concat(libre.trim()?['Respuesta puntual']:[]),registro:r}))}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='fuera'||b.id==='x')return Panel.cerrar();if(b.id==='env'){b.disabled=true;setTimeout(()=>b.disabled=false,2500);return enviar()}if(b.id==='reg')return Panel.registrar(JSON.stringify(registro()));
@@ -43,6 +43,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(b.dataset.b){const i=b.dataset.b;sel.has(i)?sel.delete(i):sel.add(i);manual=null;const y=$('#m').scrollTop;pinta();$('#m').scrollTop=y}});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='lib'){libre=t.value;manual=null;if($('#man'))$('#man').value=texto()}if(t.id==='man')manual=t.value;crece();pie()});
 document.addEventListener('change',e=>{if(e.target.id==='post')post=e.target.value});
+addEventListener('resize',crece);requestAnimationFrame(crece);
 /* Toque largo en el botón: envía de una solo si sabe qué producto es y hay algo que enviar. */
 if(X.deUna&&A.seguro&&A.marcados.length)enviar();else pinta();
 </script></body></html>

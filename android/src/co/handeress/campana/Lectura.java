@@ -13,7 +13,7 @@ import org.json.JSONObject;
 final class Lectura {
     static final String ID = Servicio.WA + ":id/";
     static final class Msj { String texto = "", extra = "", hora = "", fecha = ""; boolean mio; int y; }
-    String contacto = ""; AccessibilityNodeInfo campo, enviar; final List<Msj> msj = new ArrayList<>();
+    String contacto = ""; AccessibilityNodeInfo campo, enviar; boolean micro; final List<Msj> msj = new ArrayList<>();
 
     static List<AccessibilityNodeInfo> todos(AccessibilityNodeInfo r, String id) { List<AccessibilityNodeInfo> l = r == null ? null : r.findAccessibilityNodeInfosByViewId(ID + id); return l == null ? new ArrayList<>() : l; }
     static AccessibilityNodeInfo uno(AccessibilityNodeInfo r, String id) { for (AccessibilityNodeInfo n : todos(r, id)) if (n.isVisibleToUser()) return n; return null; }
@@ -23,7 +23,7 @@ final class Lectura {
     static Lectura de(AccessibilityNodeInfo raiz) {
         if (raiz == null || !Servicio.WA.contentEquals(raiz.getPackageName() == null ? "" : raiz.getPackageName())) return null;
         AccessibilityNodeInfo t = uno(raiz, "conversation_contact_name"), c = uno(raiz, "entry"); if (t == null || c == null || txt(t).isEmpty()) return null;
-        Lectura l = new Lectura(); l.contacto = txt(t); l.campo = c; l.enviar = uno(raiz, "send");
+        Lectura l = new Lectura(); l.contacto = txt(t); l.campo = c; l.enviar = envio(raiz); l.micro = micro(raiz);
         for (AccessibilityNodeInfo n : todos(raiz, "message_text")) {
             Msj m = new Msj(); m.texto = txt(n); if (m.texto.isEmpty()) continue; m.y = arriba(n); AccessibilityNodeInfo f = fila(n);
             m.mio = !todos(f, "status").isEmpty(); List<AccessibilityNodeInfo> d = todos(f, "date"); if (!d.isEmpty()) m.hora = Fechas.hora(txt(d.get(d.size() - 1)));
@@ -46,7 +46,24 @@ final class Lectura {
         if (!id.endsWith("/message_text") && !id.endsWith("/date")) { String t = txt(n); if (!t.isEmpty()) b.append(b.length() == 0 ? "" : " · ").append(t); }
         for (int i = 0; i < n.getChildCount(); i++) otros(n.getChild(i), b, p + 1);
     }
-    boolean aMedias() { return !campo.isShowingHintText() && !txt(campo).isEmpty(); }
+    /** ¿Hay algo escrito? WhatsApp entrega la palabra gris del campo vacío ("Mensaje") como si fuera texto, sin avisar que es de muestra. */
+    boolean aMedias() {
+        String t = limpio(campo.getText()), pista = limpio(campo.getHintText()); if (t.isEmpty() || campo.isShowingHintText() || t.equals(pista)) return false;
+        if (t.toLowerCase().matches("(escribe un |escribir |type a |nuevo )?(mensaje|message)[ .…]*")) return false;
+        return enviar != null || !micro;   // vacío: WhatsApp muestra el micrófono en vez de Enviar
+    }
+    String campo() { return "campo: largo " + limpio(campo.getText()).length() + ", pista " + limpio(campo.getHintText()).length() + (campo.isShowingHintText() ? " a la vista" : "") + ", enviar " + (enviar != null) + ", micrófono " + micro + ", escrito " + aMedias(); }
+    private static String limpio(CharSequence s) { return s == null ? "" : s.toString().replaceAll("[\\u200b-\\u200f\\u202a-\\u202e\\u2060\\ufeff\\u00a0]", " ").trim(); }
+    /** El botón de enviar: por su nombre interno o, si WhatsApp lo cambió, por como se anuncia. */
+    static AccessibilityNodeInfo envio(AccessibilityNodeInfo r) { AccessibilityNodeInfo n = uno(r, "send"); return n != null && !dice(n, VOZ) ? n : busca(r, ENVIAR, 0); }
+    private static boolean micro(AccessibilityNodeInfo r) { return uno(r, "voice_note_btn") != null || busca(r, VOZ, 0) != null; }
+    private static final String ENVIAR = "enviar|send", VOZ = ".*(mensaje de voz|voice message|nota de voz|voice note).*";
+    private static boolean dice(AccessibilityNodeInfo n, String que) { return limpio(n.getContentDescription()).toLowerCase().matches(que); }
+    private static AccessibilityNodeInfo busca(AccessibilityNodeInfo n, String que, int p) {
+        if (n == null || p > 40) return null; String c = String.valueOf(n.getClassName()); if (c.endsWith("ListView") || c.endsWith("RecyclerView") || "android:id/list".equals(n.getViewIdResourceName())) return null;   // nunca dentro de los mensajes
+        if (n.isVisibleToUser() && (dice(n, que) || que.equals(ENVIAR) && n.isClickable() && limpio(n.getText()).toLowerCase().matches(que))) return n;
+        for (int i = 0; i < n.getChildCount(); i++) { AccessibilityNodeInfo x = busca(n.getChild(i), que, p + 1); if (x != null) return x; } return null;
+    }
     JSONArray json() throws JSONException {
         JSONArray a = new JSONArray(); for (Msj m : msj) a.put(new JSONObject().put("mio", m.mio).put("texto", m.texto).put("extra", m.extra).put("fecha", m.fecha).put("hora", m.hora)); return a;
     }
@@ -54,7 +71,7 @@ final class Lectura {
     static String esqueleto(AccessibilityNodeInfo r) { StringBuilder b = new StringBuilder(); esq(r, b, 0); return b.toString(); }
     private static void esq(AccessibilityNodeInfo n, StringBuilder b, int p) {
         if (n == null || p > 25 || b.length() > 14000) return; String id = n.getViewIdResourceName(), c = String.valueOf(n.getClassName());
-        if (id != null) b.append(p).append(' ').append(id.replace(ID, "")).append(' ').append(c.substring(c.lastIndexOf('.') + 1)).append(n.isClickable() ? " toca" : "").append('\n');
+        if (id != null || n.isClickable()) b.append(p).append(' ').append(id == null ? "(sin nombre)" : id.replace(ID, "")).append(dice(n, ENVIAR) ? " =enviar" : dice(n, VOZ) ? " =voz" : "").append(' ').append(c.substring(c.lastIndexOf('.') + 1)).append(n.isClickable() ? " toca" : "").append('\n');
         for (int i = 0; i < n.getChildCount(); i++) esq(n.getChild(i), b, p + 1);
     }
 }

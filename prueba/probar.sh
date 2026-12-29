@@ -46,12 +46,17 @@ ok "el botón sale en el chat" '[ $(B) = 1 ]'
 ok "registra solo, sin tocar nada: mensaje, anuncio y producto" 'reg | grep -q "\"contacto\":\"+57 301 000 0000\"" && reg | grep -q "11 millones" && reg | grep -q "\"solo\":true"'
 adb shell input swipe $bx $by $bx $by 1100; espera "TEXTO a" 30; sleep 2; foto b2-enviado
 ok "toque largo: dos imágenes y el texto, solos, a ese número" '[ $(visto "RECIBE 2 imagenes.*jid 573010000000@s.whatsapp.net") = 1 ] && [ $(visto "IMAGENES 2 a +57 301 000 0000") = 1 ] && [ $(visto "TEXTO a +57 301 000 0000: Hola, gracias") = 1 ] && [ $(visto "TEXTO a") = 1 ]'
+ok "el campo vacío que dice Mensaje no se toma por borrador" 'adb logcat -d -s CAMPANA:V | grep -q "campo: largo 7, pista 0, enviar false, micrófono true, escrito false"'
 chat --es dice "Me_gusta,_cuanto_se_demora"; sleep 2; ok "anota sola la respuesta posterior" 'reg | grep -q "cuanto se demora"'
 chat --es dice "y_tiene_baño"; adb shell input tap $bx $by; sleep 6; foto b3-panel; adb shell input keyevent 4; sleep 2; ok "atrás cierra el panel sin enviar" '[ $(visto "TEXTO a") = 1 ]'
 chat --es chat "maria.ejemplo" --es dice "informacion_del_aframe"; adb shell input swipe $bx $by $bx $by 1100; espera "TEXTO a maria" 30; sleep 2; foto b4-usuario
 ok "contacto por nombre de usuario: lo escoge en la lista y envía" '[ $(visto "IMAGENES 2 a maria.ejemplo") = 1 ] && [ $(visto "TEXTO a maria.ejemplo") = 1 ]'
 chat --es chat "+57_311_111_1111" --es dice "info_aframe"; adb shell input tap $((X/3)) $((Y-45*D/160)); sleep 1; adb shell input text borrador; sleep 1; adb shell input swipe $bx $by $bx $by 1100; sleep 6
 ok "con un mensaje a medio escribir no envía nada" '[ $(visto " a +57 311 111 1111") = 0 ]'
+chat --es chat "+57_333_333_3333" --es raro 1 --es dice "info_aframe"; adb shell am start -W -f 0x10008000 -n $W/.Chat --es chat "+57_333_333_3333" --es raro 1 --es dice "info_aframe" >/dev/null; sleep 5; adb shell input swipe $bx $by $bx $by 1100; espera "TEXTO a +57 333" 30; sleep 2
+ok "si WhatsApp le cambia el nombre interno a Enviar, igual envía una sola vez" '[ $(visto "IMAGENES 2 a +57 333 333 3333") = 1 ] && [ $(visto "TEXTO a +57 333 333 3333") = 1 ]'
+adb shell am start -W -f 0x10008000 -n $W/.Chat --es chat "+57_344_444_4444" --es mudo 1 --es dice "info_aframe" >/dev/null; sleep 5; adb shell input swipe $bx $by $bx $by 1100; espera "no abrió las imágenes" 14
+ok "si no se abren las imágenes lo dice y no manda el texto" 'adb logcat -d -s CAMPANA:V | grep -q "no abrió las imágenes. No envié nada" && [ $(visto " a +57 344 444 4444") = 0 ]'; sleep 7
 chat --es chat "+57_322_222_2222" --es dice "buenas"; adb shell input swipe $bx $by $bx $by 1100; sleep 6; foto b5-duda; ok "si no sabe el producto no envía" '[ $(visto " a +57 322 222 2222") = 0 ]'; adb shell input keyevent 4; sleep 1
 adb shell input keyevent 3; sleep 4; foto b6-inicio; ok "fuera de WhatsApp no sale el botón" '[ $(B) = 0 ]'
 adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 5; foto b7-app

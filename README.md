@@ -12,6 +12,7 @@ Envía la ficha de un producto al chat que Andrés tiene abierto en WhatsApp Bus
 - Con el botón apagado queda el respaldo: aviso fijo y Exportar chat; ahí el último Enviar lo toca él.
 
 ## Versiones
+- 0.4 (29/12/2026): con el WhatsApp de verdad no enviaba, porque tomaba la palabra gris "Mensaje" del campo vacío por un borrador. También pide el permiso de Xiaomi para abrir ventanas en segundo plano, y si WhatsApp no abre las imágenes lo dice a los 6 segundos.
 - 0.3 (29/12/2026): vuelven el botón, el envío solo y el registro solo (ahora sin tocar nada, si nombra un producto o viene de un post), con las fichas adentro y sin llave.
 - 0.2 (29/12/2026): se instala como cualquier APK, con las fichas adentro y sin llave. Panel desde un aviso fijo; contactos con Exportar chat.
 - 0.1 (29/12/2026): con accesibilidad; el celular no dejó instalarla. Queda en el historial.
