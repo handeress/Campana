@@ -20,8 +20,11 @@ hay() { for i in 1 2 3 4 5; do adb shell uiautomator dump /sdcard/u.xml >/dev/nu
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb shell am start -W -n $P/.MainActivity; sleep 8; adb shell dumpsys activity activities | grep ResumedActivity | head -2; foto 1-app
 ok "abre con las fichas puestas, sin llave" 'hay "A-frame" && ! grep -qi "falta la llave" build/u.xml'
-adb shell am start -W -n $W/.Chat --es chat Alguien >/dev/null; sleep 2; adb shell cmd statusbar expand-notifications; sleep 3; foto 2-aviso; toca "Enviar ficha"; sleep 6; foto 3-panel
+adb shell am start -W -n $W/.Chat --es chat Alguien >/dev/null; sleep 2; adb shell cmd statusbar expand-notifications; sleep 3; foto 2-aviso
+# Otro aviso puede llegar y correr el de Campaña justo al tocar: se busca de nuevo antes de darlo por malo.
+for i in 1 2 3; do toca "Enviar ficha"; sleep 6; adb shell dumpsys activity activities | grep ResumedActivity | grep -q PanelActivity && break; done; foto 3-panel
 ok "el aviso abre el panel encima del chat" 'adb shell dumpsys activity activities | grep ResumedActivity | grep -q PanelActivity'
+adb shell cmd statusbar collapse
 toca "A-frame"; sleep 1; toca "Pasar a WhatsApp"; sleep 4; foto 4-whatsapp
 ok "sin chat: pasa imágenes y texto, y allá se escoge la persona" '[ $(visto "RECIBE 2 imagenes.*jid null texto Hola, gracias") = 1 ]'
 ok "sin chat no inventa contactos" '! reg | grep -q regis; [ "$(reg | grep -c mensaje)" = 0 ]'
