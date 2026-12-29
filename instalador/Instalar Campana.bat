@@ -1,11 +1,11 @@
 @echo off
-rem Instala Campana en el celular por Wi-Fi, con la herramienta oficial de Google (adb). No necesita cable.
+rem Instala Campana en el celular con la herramienta oficial de Google (adb): por cable USB, o por Wi-Fi si no hay cable.
 setlocal EnableExtensions EnableDelayedExpansion
 cd /d "%~dp0"
 title Instalar Campana
 echo.
-echo   INSTALAR CAMPANA EN EL CELULAR, SIN CABLE
-echo   =========================================
+echo   INSTALAR CAMPANA EN EL CELULAR
+echo   ==============================
 echo.
 if not exist "Campana.apk" (
   echo   Falta Campana.apk junto a este archivo.
@@ -23,8 +23,32 @@ if not exist "%ADB%" (
   goto fin
 )
 call "%ADB%" start-server >nul 2>&1
+set "VEZ=0"
+:cable
 call :busca
 if defined DEV goto instala
+if defined PIDE (
+  echo   Mira el celular: pregunta si permites la depuracion USB. Marca "Permitir siempre" y toca Permitir.
+  for /l %%i in (1,1,40) do if not defined DEV (
+    ping -n 3 127.0.0.1 >nul
+    call :busca
+  )
+)
+if defined DEV goto instala
+set /a VEZ+=1
+if %VEZ% gtr 8 (
+  echo   No encontre el celular. Mandale a Claude una foto de esta ventana.
+  goto fin
+)
+echo   Todavia no veo el celular. Revisa:
+echo     - que el cable este conectado y pase datos, no solo carga;
+echo     - que en Opciones de desarrollador este prendida la Depuracion USB;
+echo     - que en el aviso de USB del celular diga Transferencia de archivos.
+echo.
+set "R="
+set /p "R=  Oprime ENTER para buscarlo otra vez, o escribe W y ENTER para hacerlo por Wi-Fi: "
+echo.
+if /i not "%R%"=="W" goto cable
 echo   En el celular, conectado al MISMO Wi-Fi que este PC:
 echo     Ajustes, Ajustes adicionales, Opciones de desarrollador,
 echo     Depuracion inalambrica, Vincular con codigo.
@@ -39,7 +63,7 @@ if errorlevel 1 (
   goto fin
 )
 for /l %%i in (1,1,8) do if not defined DEV (
-  timeout /t 1 /nobreak >nul 2>&1
+  ping -n 2 127.0.0.1 >nul
   call :busca
 )
 if defined DEV goto instala
@@ -66,7 +90,7 @@ if errorlevel 1 (
 )
 echo.
 echo   LISTO. Abre Campana en el celular y toca Prender.
-echo   Ya puedes apagar la Depuracion inalambrica.
+echo   Ya puedes desconectarlo y apagar la depuracion en Opciones de desarrollador.
 :fin
 echo.
 if not defined ADB_PRUEBA pause
@@ -74,5 +98,7 @@ exit /b
 
 :busca
 set "DEV="
+set "PIDE="
 for /f "skip=1 tokens=1,2" %%a in ('call "%ADB%" devices') do if "%%b"=="device" if not defined DEV set "DEV=%%a"
+for /f "skip=1 tokens=1,2" %%a in ('call "%ADB%" devices') do if "%%b"=="unauthorized" set "PIDE=1"
 exit /b

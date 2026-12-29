@@ -6,6 +6,8 @@ $falso=@'
 echo %*>>"%REG%"
 if "%1"=="devices" (
   echo List of devices attached
+  if "%MODO%"=="cable" echo a1b2c3d4	device
+  if "%MODO%"=="permiso" ( if exist "%REG%.dos" ( echo a1b2c3d4	device ) else if exist "%REG%.uno" ( echo x>"%REG%.dos" & echo a1b2c3d4	unauthorized ) else ( echo x>"%REG%.uno" & echo a1b2c3d4	unauthorized ) )
   if exist "%REG%.con" echo adb-abc123-XyZ._adb-tls-connect._tcp	device
   exit /b 0
 )
@@ -24,13 +26,16 @@ exit /b 0
 '@
 Set-Content "$d\adb.cmd" $falso -Encoding ascii
 function corre($modo,$ent){ $env:ADB_PRUEBA="$d\adb.cmd"; $env:MODO=$modo; $env:REG="$d\reg.txt"; Remove-Item "$d\reg.txt*" -ErrorAction SilentlyContinue; Set-Content "$d\ent.txt" $ent -Encoding ascii; $o = cmd /c "`"$d\Instalar Campana.bat`" < `"$d\ent.txt`" 2>&1" | Out-String; $script:reg = if(Test-Path "$d\reg.txt"){Get-Content "$d\reg.txt" -Raw}else{''}; $o }
-$o=corre 'normal' @('192.168.1.5:37123','123456'); ok 'sin el APK al lado lo dice' ($o -match 'Falta Campana.apk') $o
+$o=corre 'normal' @('W','192.168.1.5:37123','123456'); ok 'sin el APK al lado lo dice' ($o -match 'Falta Campana.apk') $o
 Set-Content "$d\Campana.apk" 'x'
-$o=corre 'normal' @('192.168.1.5:37123','123456'); ok 'vincula, se conecta solo e instala' (($o -match 'LISTO') -and ($reg -match 'pair 192.168.1.5:37123 123456') -and ($reg -match 'install -r Campana.apk')) "$o`n$reg"
-$o=corre 'manual' @('192.168.1.5:37123','123456','192.168.1.5:40001'); ok 'si no se conecta solo, pide el otro puerto' (($o -match 'LISTO') -and ($reg -match 'connect 192.168.1.5:40001')) "$o`n$reg"
-$o=corre 'normal' @('192.168.1.5:37123','111111'); ok 'codigo malo: lo explica y no instala' (($o -match 'No se vinculo') -and -not ($reg -match 'install')) "$o`n$reg"
-$o=corre 'restringe' @('192.168.1.5:37123','123456'); ok 'Xiaomi lo restringe: dice que falta prender' (($o -match 'NO se instalo') -and ($o -match 'Instalar via USB')) "$o`n$reg"
-Remove-Item Env:ADB_PRUEBA; Set-Content "$d\ent.txt" @('192.0.2.1:1','000000') -Encoding ascii
+$o=corre 'cable' @(''); ok 'con cable instala de una, sin preguntar nada' (($o -match 'LISTO') -and ($reg -match '-s a1b2c3d4 install -r Campana.apk') -and -not ($o -match 'Wi-Fi')) "$o`n$reg"
+$o=corre 'permiso' @(''); ok 'con cable espera el permiso del celular y sigue' (($o -match 'Permitir siempre') -and ($o -match 'LISTO')) "$o`n$reg"
+$o=corre 'normal' @('','',''); ok 'sin celular: dice que revisar y termina' (($o -match 'Todavia no veo') -and ($o -match 'No encontre') -and -not ($reg -match 'install')) "$o`n$reg"
+$o=corre 'normal' @('W','192.168.1.5:37123','123456'); ok 'vincula, se conecta solo e instala' (($o -match 'LISTO') -and ($reg -match 'pair 192.168.1.5:37123 123456') -and ($reg -match 'install -r Campana.apk')) "$o`n$reg"
+$o=corre 'manual' @('W','192.168.1.5:37123','123456','192.168.1.5:40001'); ok 'si no se conecta solo, pide el otro puerto' (($o -match 'LISTO') -and ($reg -match 'connect 192.168.1.5:40001')) "$o`n$reg"
+$o=corre 'normal' @('W','192.168.1.5:37123','111111'); ok 'codigo malo: lo explica y no instala' (($o -match 'No se vinculo') -and -not ($reg -match 'install')) "$o`n$reg"
+$o=corre 'restringe' @('W','192.168.1.5:37123','123456'); ok 'Xiaomi lo restringe: dice que falta prender' (($o -match 'NO se instalo') -and ($o -match 'Instalar via USB')) "$o`n$reg"
+Remove-Item Env:ADB_PRUEBA; Set-Content "$d\ent.txt" @('W','192.0.2.1:1','000000') -Encoding ascii
 $env:ADB_PRUEBA="$d\platform-tools\adb.exe"
 $p = Start-Process cmd -ArgumentList "/c `"`"$d\Instalar Campana.bat`" < `"$d\ent.txt`" > `"$d\sal.txt`" 2>&1`"" -PassThru -WindowStyle Hidden; $fin = $p.WaitForExit(180000); Start-Sleep 1; $o = Get-Content "$d\sal.txt" -Raw -ErrorAction SilentlyContinue
 ok 'baja la herramienta de Google y, si no encuentra el celular, termina y lo dice' ($fin -and (Test-Path "$d\platform-tools\adb.exe") -and ($o -match 'No se vinculo')) "termino: $fin`n$o"
