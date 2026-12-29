@@ -7,6 +7,7 @@ echo %*>>"%REG%"
 if "%1"=="devices" (
   echo List of devices attached
   if "%MODO%"=="cable" echo a1b2c3d4	device
+  if "%MODO%"=="sinpermiso" echo a1b2c3d4	device
   if "%MODO%"=="permiso" ( if exist "%REG%.dos" ( echo a1b2c3d4	device ) else if exist "%REG%.uno" ( echo x>"%REG%.dos" & echo a1b2c3d4	unauthorized ) else ( echo x>"%REG%.uno" & echo a1b2c3d4	unauthorized ) )
   if exist "%REG%.con" echo adb-abc123-XyZ._adb-tls-connect._tcp	device
   exit /b 0
