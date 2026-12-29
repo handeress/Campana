@@ -40,7 +40,28 @@
     const S = lista(I, 'post').map(s => { const r = f(L.filter(c => c.post === s.id)); return { id: s.id, nombre: s.nombre, gasto: +s.gasto || 0, ...r, porContacto: s.gasto && r.contactos ? Math.round(s.gasto / r.contactos) : 0, porInteresado: s.gasto && r.interesados ? Math.round(s.gasto / r.interesados) : 0 }; });
     const sin = L.filter(c => !c.post || !I[c.post] || I[c.post].del); if (sin.length) S.push({ id: '', nombre: 'Sin post', gasto: 0, ...f(sin), porContacto: 0, porInteresado: 0 }); return S;
   }
+  /* Chat exportado de WhatsApp. El nombre del archivo dice con quién es; lo que no lo escribió esa persona, lo escribió Andrés. */
+  const digitos = s => { const d = String(s || '').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim(); return /^\+?[\d\s\u00a0().-]+$/.test(d) && d.replace(/\D/g, '').length >= 8 ? d.replace(/\D/g, '') : ''; };
+  const idDe = c => digitos(c) ? 't:' + digitos(c) : 'n:' + norm(c);
+  function leeChat(c) {
+    const lim = s => String(s || '').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ''), M = []; let quien = '';
+    for (const n of [c.nombre, c.interno, c.asunto]) { const m = /(?:chat\s+(?:de\s+whatsapp\s+)?(?:con|with)|whatsapp\s+chat\s+with|chat\s+de\s+whatsapp\s+con)\s+(.+?)(?:\s*\(\d+\))?(?:\.txt|\.zip)?$/i.exec(lim(n).trim()); if (m) { quien = m[1].trim(); break; } }
+    const re = /^\[?(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::\d{2})?[\s\u00a0\u202f]*([ap])?\.?[\s\u00a0\u202f]*m?\.?\]?\s*(?:-\s*)?(.*)$/i;
+    for (const l of lim(c.texto).split(/\r?\n/)) { const m = re.exec(l);
+      if (!m) { if (M.length) M[M.length - 1].texto += '\n' + l; continue; }
+      const k = m[7].indexOf(': '); if (k < 1 || (k > 45 && m[7].slice(0, k) !== quien)) { M.push({ quien: '', texto: '' }); continue; }   // aviso de WhatsApp, no es un mensaje
+      let h = +m[4]; if (m[6]) h = h % 12 + (m[6].toLowerCase() === 'p' ? 12 : 0);
+      M.push({ quien: m[7].slice(0, k), texto: m[7].slice(k + 2), fecha: (m[3].length === 2 ? '20' + m[3] : m[3]) + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0'), hora: String(h).padStart(2, '0') + ':' + m[5] }); }
+    const V = M.filter(m => m.quien && m.texto.trim()); if (!quien && V[0]) quien = V[0].quien; if (!quien || !V.length) return null;
+    const igual = a => digitos(quien) ? digitos(a) === digitos(quien) : norm(a) === norm(quien);
+    return { contacto: quien, numero: digitos(quien), id: idDe(quien), mensajes: V.map(m => ({ mio: !igual(m.quien), texto: m.texto.trim(), fecha: m.fecha, hora: m.hora })) };
+  }
+  /* Ficha del contacto a partir del chat: se rehace completa cada vez que se exporta, y conserva lo que Andrés puso. */
+  function registra(c, antes, ahora) {
+    const M = c.mensajes, i = M.findIndex(m => m.mio), s = (i < 0 ? M : M.slice(0, i)).filter(m => !m.mio), p = M.find(m => !m.mio) || {}, r = { ...(antes || {}), id: c.id, contacto: c.contacto, numero: c.numero };
+    r.fecha = p.fecha || ahora.slice(0, 10); r.hora = p.hora || ahora.slice(11, 16); r.mensaje = s.map(m => m.texto).join('\n'); r.respuestas = i < 0 ? [] : M.slice(i).filter(m => !m.mio).map(({ fecha, hora, texto }) => ({ fecha, hora, texto })); r.estado = r.estado || 'nuevo'; return r;
+  }
   const une = (a, b) => { const r = { ...a }; for (const k in b) if (!r[k] || (b[k].t || 0) > (r[k].t || 0)) r[k] = b[k]; return r; };
   const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  g.Logica = { norm, lista, bloques, sirve, claves, analiza, marca, arma, resultados, une, E };
+  g.Logica = { norm, lista, bloques, sirve, claves, analiza, marca, arma, resultados, une, E, leeChat, registra, idDe };
 })(typeof window === 'undefined' ? globalThis : window);

@@ -1,7 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.whatsapp.w4b">
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35" />
+    <queries><package android:name="co.handeress.campana" /></queries>
     <application android:label="WhatsApp de prueba" android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity android:name=".Chat" android:exported="true" android:launchMode="singleTop"><intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter></activity>
-        <activity android:name=".Recibe" android:exported="true"><intent-filter><action android:name="android.intent.action.SEND" /><action android:name="android.intent.action.SEND_MULTIPLE" /><category android:name="android.intent.category.DEFAULT" /><data android:mimeType="image/*" /></intent-filter></activity>
+        <activity android:name=".Recibe" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.SEND" /><action android:name="android.intent.action.SEND_MULTIPLE" /><category android:name="android.intent.category.DEFAULT" /><data android:mimeType="image/*" /><data android:mimeType="text/plain" /></intent-filter>
+            <intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="whatsapp" android:host="send" /></intent-filter>
+        </activity>
+        <provider android:name=".Archivo" android:authorities="com.whatsapp.w4b.prueba" android:exported="false" android:grantUriPermissions="true" />
     </application>
 </manifest>

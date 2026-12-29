@@ -1,9 +1,0 @@
-<!-- packageNames: Android solo le avisa lo que pasa en WhatsApp Business. -->
-<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:packageNames="com.whatsapp.w4b"
-    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
-    android:accessibilityFeedbackType="feedbackGeneric"
-    android:accessibilityFlags="flagReportViewIds|flagIncludeNotImportantViews"
-    android:canRetrieveWindowContent="true"
-    android:notificationTimeout="250"
-    android:description="@string/servicio" />

@@ -23,6 +23,7 @@ import org.json.JSONObject;
 
 /** Lo guardado en el celular y su copia en GitHub (Bitacora-datos/campana). El celular escribe SOLO campana/registros/<equipo>.json. */
 final class Datos {
+    static final String WA = "com.whatsapp.w4b";
     static final Pattern IMG = Pattern.compile("[0-9a-f]{16,64}\\.jpg");
     private static final String API = "https://api.github.com/repos/handeress/Bitacora-datos/contents/";
     static final ExecutorService HILO = Executors.newSingleThreadExecutor();
@@ -53,6 +54,15 @@ final class Datos {
         try { escribir(new File(c.getFilesDir(), n), o.toString().getBytes(StandardCharsets.UTF_8)); } catch (IOException e) { error = "El celular no dejó guardar"; }
     }
 
+    /** Las fichas vienen dentro del APK (assets/semilla): la app sirve recién instalada, sin llave ni internet. */
+    static synchronized void sembrar(Context c) {
+        try {
+            long v = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).lastUpdateTime; if (pref(c).getLong("sembrado", 0) == v) return;
+            String[] l = c.getAssets().list("semilla");
+            for (String n : l) { byte[] b = todo(c.getAssets().open("semilla/" + n)); if (IMG.matcher(n).matches()) { if (!imagen(c, n).exists()) escribir(imagen(c, n), b); } else if (n.equals("items.json")) escribir(new File(c.getFilesDir(), "claude.json"), b); }
+            pref(c).edit().putLong("sembrado", v).commit();
+        } catch (Exception e) { error = "No se pudieron cargar las fichas"; }
+    }
     /** Fichas: lo que edita Andrés y lo que carga Claude, ítem por ítem, gana el cambio más nuevo. */
     static JSONObject items(Context c) {
         JSONObject r = new JSONObject();
@@ -91,7 +101,8 @@ final class Datos {
     }
     static void sincronizar(Context c, boolean ya) {
         if (!ya && System.currentTimeMillis() - ultimo < 120000 && pref(c).getLong("sucio", 0) == 0) return;
-        HILO.execute(() -> { if (pref(c).getString("llave", "").isEmpty()) { error = "Falta la llave"; return; }
+        if (pref(c).getString("llave", "").isEmpty()) return;   // sin llave todo queda en el celular
+        HILO.execute(() -> {
             try { traer(c); subir(c); ultimo = System.currentTimeMillis(); pref(c).edit().putLong("ultimo", ultimo).apply(); error = ""; }
             catch (Mal e) { error = e.getMessage(); } catch (Exception e) { error = "Sin señal"; } });
     }

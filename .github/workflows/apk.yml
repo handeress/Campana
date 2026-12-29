@@ -15,7 +15,7 @@ jobs:
         with: {distribution: temurin, java-version: '17'}
       - run: |
           mkdir -p build; yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" >/dev/null || true
-          pip install -q pillow; { bash android/build.sh android build/Campana.apk web && bash android/build.sh prueba build/Falso.apk && cp -R android sinboton && python3 -c "import re;p='sinboton/AndroidManifest.xml';t=open(p).read();n=re.sub(r'<service.*?</service>','',t,flags=re.S);assert n!=t;open(p,'w').write(n)" && rm sinboton/res/xml/servicio.xml && bash android/build.sh sinboton build/SinBoton.apk web; } 2>&1 | tee build/compila.txt; exit ${PIPESTATUS[0]}
+          pip install -q pillow; { bash android/build.sh android build/Campana.apk web && bash android/build.sh prueba build/Falso.apk && python3 prueba/imagenes.py && cp prueba/datos.json build/img/items.json && python3 android/semilla.py build/Campana.apk.sinfirma build/img build/con.apk && K=$HOME/.android/debug.keystore && $ANDROID_HOME/build-tools/35.0.0/zipalign -c 4 build/con.apk && $ANDROID_HOME/build-tools/35.0.0/apksigner sign --ks $K --ks-pass pass:android --v4-signing-enabled false --out build/Campana.apk build/con.apk; } 2>&1 | tee build/compila.txt; exit ${PIPESTATUS[0]}
         shell: bash {0}
       - name: Probarlo en un Android
         run: |

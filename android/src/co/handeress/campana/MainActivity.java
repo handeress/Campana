@@ -9,7 +9,6 @@ import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.provider.Settings;
 import android.util.Base64;
 import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
@@ -29,6 +28,7 @@ public final class MainActivity extends Activity {
             getWindow().setDecorFitsSystemWindows(false);
             f.setOnApplyWindowInsetsListener((v, i) -> { Insets s = i.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime()); v.setPadding(s.left, s.top, s.right, s.bottom); return WindowInsets.CONSUMED; });
         }
+        Datos.sembrar(this); Aviso.poner(this);
         web.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (escoge != null) escoge.onReceiveValue(null); escoge = cb;
@@ -37,36 +37,34 @@ public final class MainActivity extends Activity {
         });
         web.addJavascriptInterface(new Puente(), "Android");
         web.loadUrl("https://" + Web.HOST + "/index.html");
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 2);
     }
     @Override protected void onActivityResult(int q, int r, Intent d) {
         super.onActivityResult(q, r, d); if (q != 1 || escoge == null) return; Uri[] u = null;
         if (r == RESULT_OK && d != null) { ClipData c = d.getClipData(); if (c != null) { u = new Uri[c.getItemCount()]; for (int i = 0; i < u.length; i++) u[i] = c.getItemAt(i).getUri(); } else if (d.getData() != null) u = new Uri[]{d.getData()}; }
         escoge.onReceiveValue(u); escoge = null;
     }
+    @Override public void onRequestPermissionsResult(int q, String[] p, int[] r) { Aviso.poner(this); }
     @Override protected void onResume() { super.onResume(); web.onResume(); Datos.sincronizar(this, false); web.evaluateJavascript("window.volvio&&volvio()", null); }
     @Override protected void onPause() { web.evaluateJavascript("window.sale&&sale()", null); super.onPause(); }
     @Override public void onBackPressed() { web.evaluateJavascript("window.atras?atras():false", s -> { if (!"true".equals(s)) finish(); }); }
     @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
 
-    /** La versión sin botón no declara el servicio de accesibilidad: solo edita fichas y posts. */
-    private boolean conBoton() { try { getPackageManager().getServiceInfo(new android.content.ComponentName(this, Servicio.class), 0); return true; } catch (android.content.pm.PackageManager.NameNotFoundException e) { return false; } }
-
     final class Puente {
         @JavascriptInterface public String estado() {
-            try { return new JSONObject().put("servicio", Servicio.vivo != null).put("conBoton", conBoton()).put("error", Datos.error).put("ultimo", Datos.pref(MainActivity.this).getLong("ultimo", 0)).put("porSubir", Datos.pref(MainActivity.this).getLong("sucio", 0) != 0).toString(); } catch (Exception e) { return "{}"; }
+            try { return new JSONObject().put("error", Datos.error).put("ultimo", Datos.pref(MainActivity.this).getLong("ultimo", 0)).put("porSubir", Datos.pref(MainActivity.this).getLong("sucio", 0) != 0).toString(); } catch (Exception e) { return "{}"; }
         }
         @JavascriptInterface public void llave(String k) { Datos.pref(MainActivity.this).edit().putString("llave", k).commit(); Datos.sincronizar(MainActivity.this, true); }
         @JavascriptInterface public String llaveGuardada() { return Datos.pref(MainActivity.this).getString("llave", ""); }
         /** La página ya editó: el botón usa lo nuevo de una, sin esperar a GitHub. */
         @JavascriptInterface public void datos(String j) { try { JSONObject o = new JSONObject(j); if (o.has("items")) Datos.unirFichas(MainActivity.this, o); } catch (Exception e) { } }
         @JavascriptInterface public void imagen(String n, String b64) { try { if (Datos.IMG.matcher(n).matches()) Datos.escribir(Datos.imagen(MainActivity.this, n), Base64.decode(b64, Base64.DEFAULT)); } catch (Exception e) { Datos.error = "El celular no dejó guardar la imagen"; } }
+        @JavascriptInterface public String fichas() { return Datos.items(MainActivity.this).toString(); }
+        @JavascriptInterface public void panel() { startActivity(new Intent(MainActivity.this, PanelActivity.class)); }
         @JavascriptInterface public String contactos() { return Datos.contactos(MainActivity.this).toString(); }
         @JavascriptInterface public void contacto(String j) { try { Datos.ponContacto(MainActivity.this, new JSONObject(j)); Datos.sincronizar(MainActivity.this, true); } catch (Exception e) { } }
         @JavascriptInterface public void sincronizar() { Datos.sincronizar(MainActivity.this, true); }
-        @JavascriptInterface public void permiso() { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
-        @JavascriptInterface public void infoApp() { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
-        @JavascriptInterface public void whatsapp() { Intent i = getPackageManager().getLaunchIntentForPackage(Servicio.WA); if (i != null) startActivity(i); }
-        @JavascriptInterface public String diagnostico() { return Datos.pref(MainActivity.this).getString("diag", "Todavía no hay diagnóstico. Abre un chat en WhatsApp Business."); }
+        @JavascriptInterface public void whatsapp() { Intent i = getPackageManager().getLaunchIntentForPackage(Datos.WA); if (i != null) startActivity(i); }
         @JavascriptInterface public void copiar(String t) { runOnUiThread(() -> ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Campaña", t))); }
         @JavascriptInterface public void compartir(String nombre, String t) { startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, nombre).putExtra(Intent.EXTRA_TEXT, t), nombre)); }
     }
