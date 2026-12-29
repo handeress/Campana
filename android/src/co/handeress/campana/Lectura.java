@@ -53,6 +53,8 @@ final class Lectura {
         if (t.toLowerCase().matches("(escribe un |escribir |type a |nuevo )?(mensaje|message)[ .…]*")) return false;
         return enviar() != null || !micro(raiz);   // vacío: WhatsApp muestra el micrófono en vez de Enviar
     }
+    /** ¿Ya está en el chat, de parte de Andrés, el texto que se puso? */
+    boolean salio(String t) { String a = limpio(t).replaceAll("\\s+", " "); a = a.substring(0, Math.min(40, a.length())); for (Msj m : msj) if (m.mio && limpio(m.texto).replaceAll("\\s+", " ").startsWith(a)) return true; return false; }
     /** Cómo se ve el final del chat: si cambia y lo último es de Andrés, el envío salió. */
     String firma() { List<AccessibilityNodeInfo> d = todos(raiz, "date"), s = todos(raiz, "status"); String h = ""; int y = -1, m = -1; for (AccessibilityNodeInfo n : d) if (arriba(n) >= y) { y = arriba(n); h = txt(n); } for (AccessibilityNodeInfo n : s) m = Math.max(m, arriba(n)); return d.size() + "|" + s.size() + "|" + h + "|" + (msj.isEmpty() ? "" : msj.get(msj.size() - 1).texto.hashCode()) + "|" + (m >= y - 60 && m >= 0 ? "yo" : "el"); }
     static boolean esEnvio(AccessibilityEvent e) { AccessibilityNodeInfo n = e.getSource(); if (n != null && ((ID + "send").equals(n.getViewIdResourceName()) || dice(n, ENVIAR))) return true; return limpio(e.getContentDescription()).toLowerCase().matches(ENVIAR); }

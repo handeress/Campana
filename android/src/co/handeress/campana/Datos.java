@@ -51,6 +51,7 @@ final class Datos {
         if (!t.renameTo(f)) throw new IOException("No se pudo guardar");
     }
     static synchronized void guardar(Context c, String n, JSONObject o) {
+        if (!n.equals("registros.json")) visto = 0;
         try { escribir(new File(c.getFilesDir(), n), o.toString().getBytes(StandardCharsets.UTF_8)); } catch (IOException e) { error = "El celular no dejó guardar"; }
     }
 
@@ -84,7 +85,18 @@ final class Datos {
     static JSONArray nombres(JSONArray d) { JSONArray r = new JSONArray(); for (int i = 0; d != null && i < d.length(); i++) r.put(d.optJSONObject(i) == null ? "" : d.optJSONObject(i).optString("nombre")); return r; }
     /** Después de enviar: si no responde en unos días, sale en Por seguir. La fecha que puso Andrés no se toca. */
     static void seguimiento(Context c, JSONObject r) throws JSONException { int n = dias(c); String e = r.optString("estado"); if (n < 1 || e.equals("vendido") || e.equals("no interesado") || !r.optString("seguir").isEmpty() && !r.optBoolean("seguirAuto")) return; r.put("seguir", java.time.LocalDate.now().plusDays(n).toString()).put("seguirAuto", true); }
-    static boolean apagado(Context c) { return pref(c).getBoolean("apagado", false); }
+    static boolean apagado(Context c) { return !porque(c).isEmpty(); }
+    private static volatile long visto; private static volatile String dijo = "";
+    /** "" = prendido · "mano" = lo apagó Andrés · "campana" = ninguna campaña está corriendo hoy. Una campaña sin fechas cuenta como corriendo. */
+    static String porque(Context c) {
+        if (pref(c).getBoolean("apagado", false)) return "mano"; long t = System.currentTimeMillis(); if (t - visto < 60000) return dijo;
+        String hoy = java.time.LocalDate.now().toString(); boolean hay = false, corre = false; JSONObject x = items(c);
+        for (Iterator<String> k = x.keys(); k.hasNext(); ) { JSONObject a = x.optJSONObject(k.next()); if (a == null || a.optBoolean("del") || !"camp".equals(a.optString("tipo"))) continue; hay = true; String d = a.optString("desde"), h = a.optString("hasta"); if ((d.isEmpty() || hoy.compareTo(d) >= 0) && (h.isEmpty() || hoy.compareTo(h) <= 0)) corre = true; }
+        if (corre && pref(c).getBoolean("igual", false)) pref(c).edit().remove("igual").apply();   // empezó una campaña: se vuelve a apagar solo cuando termine
+        dijo = hay && !corre && !pref(c).getBoolean("igual", false) ? "campana" : ""; visto = t; return dijo;
+    }
+    /** Prenderlo a mano sin campaña corriendo también vale: queda así hasta que empiece una. */
+    static void apaga(Context c, boolean si) { pref(c).edit().putBoolean("apagado", si).putBoolean("igual", false).commit(); visto = 0; if (!si && porque(c).equals("campana")) { pref(c).edit().putBoolean("igual", true).commit(); visto = 0; } Servicio.cambio(); Aviso.poner(c); }
     /** Días sin respuesta para recordar el seguimiento; 0 = no recordar. */
     static int dias(Context c) { JSONObject x = items(c).optJSONObject("cfg"); return x == null ? 2 : x.optInt("dias", 2); }
     static JSONObject contactos(Context c) { JSONObject x = leer(c, "registros.json").optJSONObject("contactos"); return x == null ? new JSONObject() : x; }

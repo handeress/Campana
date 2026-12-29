@@ -32,14 +32,14 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Botón flotante sobre el chat abierto de WhatsApp Business. Deja puestas las imágenes, los PDF y el texto en ese chat; Enviar siempre lo toca Andrés. */
+/** Botón flotante sobre el chat abierto de WhatsApp Business. Deja puestos el texto, las imágenes y los PDF en ese chat, en ese orden; Enviar siempre lo toca Andrés. */
 public final class Servicio extends AccessibilityService {
     static final String WA = "com.whatsapp.w4b"; static volatile Servicio vivo;
     private final Handler h = new Handler(Looper.getMainLooper());
     private WindowManager wm; private ImageView boton; private WindowManager.LayoutParams lb; private boolean visto, enviando; private FrameLayout caja; private WebView panel; private TextView letrero; private Lectura lec;
     private float dp;
 
-    @Override protected void onServiceConnected() { vivo = this; dp = getResources().getDisplayMetrics().density; wm = (WindowManager) getSystemService(WINDOW_SERVICE); Datos.sembrar(this); Aviso.quitar(this); Recordatorio.programa(this); Datos.sincronizar(this, true); luego(300); }
+    @Override protected void onServiceConnected() { vivo = this; dp = getResources().getDisplayMetrics().density; wm = (WindowManager) getSystemService(WINDOW_SERVICE); Datos.sembrar(this); Aviso.quitar(this); Recordatorio.programa(this); Recordatorio.vigila(this); Datos.sincronizar(this, true); luego(300); }
     @Override public void onInterrupt() { }
     @Override public boolean onUnbind(Intent i) { vivo = null; Aviso.poner(this); h.removeCallbacksAndMessages(null); esconde(); cierraPanel(); quitaLetrero(); return super.onUnbind(i); }
     @Override public void onAccessibilityEvent(AccessibilityEvent e) { if (e.getEventType() == AccessibilityEvent.TYPE_VIEW_CLICKED) { Envio v = envio; if (v != null && Lectura.esEnvio(e)) v.toco(); return; } if (!pend && !Datos.apagado(this)) luego(350); }
@@ -99,20 +99,20 @@ public final class Servicio extends AccessibilityService {
         @JavascriptInterface public String datos() { return dat; }
         @JavascriptInterface public void cerrar() { h.post(Servicio.this::cierraPanel); }
         @JavascriptInterface public void plantilla(String j) { Datos.guardaPlantilla(Servicio.this, j); }
-        @JavascriptInterface public void apagar() { h.post(() -> { Datos.pref(Servicio.this).edit().putBoolean("apagado", true).commit(); cambio(); avisa("Botón apagado. Lo prendes en la app Campaña", 3500); }); }
+        @JavascriptInterface public void apagar() { h.post(() -> { Datos.apaga(Servicio.this, true); avisa("Botón apagado. Lo prendes en la app Campaña", 3500); }); }
         @JavascriptInterface public void registrar(String r) { h.post(() -> { try { JSONObject o = new JSONObject(r); cierraPanel(); Datos.ponContacto(Servicio.this, o); Datos.sincronizar(Servicio.this, true); avisa("Contacto registrado", 2200); } catch (JSONException e) { } }); }
         @JavascriptInterface public void enviar(String r) { h.post(() -> { try { JSONObject o = new JSONObject(r); cierraPanel(); envio = new Envio(o); envio.empieza(); } catch (JSONException e) { } }); }
     }
 
-    /* ---------- Envío: deja las imágenes, los PDF y el texto puestos en ese chat, uno tras otro. Enviar lo toca Andrés cada vez. ---------- */
+    /* ---------- Envío: deja el texto, las imágenes y los PDF puestos en ese chat, uno tras otro. Enviar lo toca Andrés cada vez. ---------- */
     private final class Envio {
         final JSONObject o; final String a, texto; final ArrayList<Uri> imgs = new ArrayList<>(), docs = new ArrayList<>(); final List<String> pasos = new ArrayList<>(); boolean faltan;
-        int paso = -1, nImg, nDoc, fuera; long abrio, fin, tocado, volvio, click; boolean okTxt, puesto, salio, escogio, avisado, tocoLista, reabrio, pidio, cerrado; String antes = "";
+        int paso = -1, nImg, nDoc, fuera; long abrio, fin, tocado, volvio, click; boolean yaEstaba, okTxt, puesto, salio, escogio, avisado, tocoLista, reabrio, pidio, cerrado; String antes = "";
         Envio(JSONObject x) {
             o = x; a = x.optString("contacto"); texto = x.optString("texto").trim(); JSONArray l = x.optJSONArray("imgs"), d = x.optJSONArray("docs");
             for (int i = 0; l != null && i < l.length(); i++) { String n = l.optString(i); if (Datos.IMG.matcher(n).matches() && Datos.imagen(Servicio.this, n).exists()) imgs.add(Imagenes.uri(n)); else faltan = true; }
             for (int i = 0; d != null && i < d.length(); i++) { JSONObject y = d.optJSONObject(i); String n = y == null ? "" : y.optString("n"); if (Datos.ARC.matcher(n).matches() && Datos.imagen(Servicio.this, n).exists()) docs.add(Imagenes.uri(n, y.optString("nombre", "Documento.pdf"))); else faltan = true; }
-            if (!imgs.isEmpty()) pasos.add("img"); if (!docs.isEmpty()) pasos.add("doc"); if (!texto.isEmpty()) pasos.add("txt");
+            if (!texto.isEmpty()) pasos.add("txt"); if (!imgs.isEmpty()) pasos.add("img"); if (!docs.isEmpty()) pasos.add("doc");
         }
         void toco() { tocado = System.currentTimeMillis(); }
         void empieza() {
@@ -120,7 +120,7 @@ public final class Servicio extends AccessibilityService {
             h.postDelayed(() -> { Lectura l = Lectura.de(getRootInActiveWindow()); if (l == null || !l.contacto.equals(a)) { mal("El chat cambió. No puse nada"); return; } android.util.Log.i("CAMPANA", l.campo()); if (!texto.isEmpty() && l.aMedias()) { diag(getRootInActiveWindow(), l.campo()); mal("Tienes un mensaje a medio escribir en este chat. No puse nada"); return; } sigue(); }, 500);
         }
         void sigue() {
-            if (++paso >= pasos.size()) { termina(); return; } Lectura l = Lectura.de(getRootInActiveWindow()); antes = l == null ? "" : l.firma(); tocado = volvio = click = 0; salio = escogio = avisado = tocoLista = reabrio = pidio = false; fuera = 0;
+            if (++paso >= pasos.size()) { termina(); return; } Lectura l = Lectura.de(getRootInActiveWindow()); if (paso > 0 && (l == null || !l.contacto.equals(a))) { termina(); return; } antes = l == null ? "" : l.firma(); tocado = volvio = click = 0; salio = escogio = avisado = tocoLista = reabrio = pidio = false; fuera = 0;
             String p = pasos.get(paso); if (p.equals("txt")) escribe(); else comparte(p.equals("img") ? imgs : docs, p.equals("img") ? "image/jpeg" : "application/pdf");
         }
         String cuantos() { return pasos.size() > 1 ? (paso + 1) + " de " + pasos.size() + ". " : ""; }
@@ -157,13 +157,13 @@ public final class Servicio extends AccessibilityService {
             Lectura l = Lectura.de(getRootInActiveWindow()); if (l == null || !l.contacto.equals(a) || l.aMedias()) { mal("No puse el texto: el chat cambió"); return; }
             Bundle b = new Bundle(); b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, texto);
             if (!l.campo.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, b)) { l.campo.performAction(AccessibilityNodeInfo.ACTION_FOCUS); copia(); if (!l.campo.performAction(AccessibilityNodeInfo.ACTION_PASTE)) { diag(getRootInActiveWindow(), "no deja escribir el texto"); mal("WhatsApp no dejó poner el texto"); return; } }
-            puesto = true; avisa(cuantos() + "Texto puesto. Toca Enviar", 2200); fin = System.currentTimeMillis() + 300000; h.postDelayed(this::espera, 700);
+            puesto = true; yaEstaba = l.salio(texto); avisa(cuantos() + "Texto puesto. Toca Enviar", 2200); fin = System.currentTimeMillis() + 300000; h.postDelayed(this::espera, 700);
         }
         /** Espera a que él toque Enviar. Si lo corrige antes, también vale; si lo borra o se va, no se anota. */
         void espera() {
             if (cerrado) return; long t = System.currentTimeMillis(); if (t > fin) { termina(); return; } AccessibilityNodeInfo r = getRootInActiveWindow(); Lectura l = Lectura.de(r);
-            if (l == null || !l.contacto.equals(a)) { if (tocado > 0) { okTxt = true; termina(); return; } if (r != null && ++fuera > 12) { termina(); return; } }
-            else if (!l.aMedias()) { if (volvio == 0) volvio = t; String f = l.firma(); if (tocado > 0 || !f.equals(antes) && f.endsWith("yo")) { okTxt = true; termina(); return; } if (t - volvio > 2500) { termina(); return; } }
+            if (l == null || !l.contacto.equals(a)) { if (r != null && ++fuera > 12) { okTxt = tocado > 0; termina(); return; } }   // se fue del chat: no se abre nada más
+            else if (!l.aMedias()) { if (volvio == 0) volvio = t; String f = l.firma(); if (tocado > 0 || !f.equals(antes) && f.endsWith("yo") || !yaEstaba && l.salio(texto)) { okTxt = true; h.postDelayed(this::sigue, 900); return; } if (t - volvio > 2500) { if (pasos.size() > 1) avisa("No enviaste el texto. Paré ahí", 3000); termina(); return; } }
             else { volvio = 0; fuera = 0; }
             h.postDelayed(this::espera, 350);
         }

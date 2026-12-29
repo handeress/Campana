@@ -96,7 +96,25 @@ if errorlevel 1 (
   goto fin
 )
 echo.
-echo   LISTO. Abre Campana en el celular y toca Prender.
+echo   Quedo instalada. Falta una cosa, una sola vez:
+echo   que Campana pueda volver a prender su boton cuando Xiaomi la cierre.
+echo   Eso le permite cambiar ajustes del celular; solo lo usa para su propio boton.
+echo.
+set "S="
+set /p "S=  Escribe S y ENTER para permitirlo, o solo ENTER para dejarlo asi: "
+if /i "%S%"=="S" (
+  call "%ADB%" -s "%DEV%" shell pm grant co.handeress.campana android.permission.WRITE_SECURE_SETTINGS > permiso.txt 2>&1
+  findstr /i /c:"Exception" /c:"not allowed" permiso.txt >nul && (
+    echo.
+    echo   El celular no lo permitio. En Opciones de desarrollador prende
+    echo   "Depuracion USB (ajustes de seguridad)", y abre este archivo otra vez.
+    goto fin
+  )
+  call "%ADB%" -s "%DEV%" shell am broadcast -n co.handeress.campana/.Recordatorio -a vigia >nul 2>&1
+  echo   Permitido. El boton se prende solo.
+)
+echo.
+echo   LISTO. Abre un chat en WhatsApp Business y mira si sale el boton naranja.
 echo   Ya puedes desconectarlo y apagar la depuracion en Opciones de desarrollador.
 :fin
 echo.

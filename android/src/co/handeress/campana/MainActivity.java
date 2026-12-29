@@ -1,5 +1,6 @@
 package co.handeress.campana;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -29,7 +30,7 @@ public final class MainActivity extends Activity {
             getWindow().setDecorFitsSystemWindows(false);
             f.setOnApplyWindowInsetsListener((v, i) -> { Insets s = i.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime()); v.setPadding(s.left, s.top, s.right, s.bottom); return WindowInsets.CONSUMED; });
         }
-        Datos.sembrar(this); Aviso.poner(this); Recordatorio.programa(this); ver = String.valueOf(getIntent().getStringExtra("ver"));
+        Datos.sembrar(this); Aviso.poner(this); Recordatorio.programa(this); Recordatorio.vigila(this); ver = String.valueOf(getIntent().getStringExtra("ver"));
         web.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (escoge != null) escoge.onReceiveValue(null); escoge = cb; String[] a = p.getAcceptTypes(); String t = a != null && a.length > 0 && a[0].contains("/") ? a[0] : "*/*";
@@ -47,14 +48,14 @@ public final class MainActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int q, String[] p, int[] r) { Aviso.poner(this); }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); ver = String.valueOf(i.getStringExtra("ver")); }
-    @Override protected void onResume() { super.onResume(); web.onResume(); Datos.sincronizar(this, false); web.evaluateJavascript("window.volvio&&volvio()", null); }
+    @Override protected void onResume() { super.onResume(); Arranque.revive(this); web.onResume(); Datos.sincronizar(this, false); web.evaluateJavascript("window.volvio&&volvio()", null); }
     @Override protected void onPause() { web.evaluateJavascript("window.sale&&sale()", null); super.onPause(); }
     @Override public void onBackPressed() { web.evaluateJavascript("window.atras?atras():false", s -> { if (!"true".equals(s)) finish(); }); }
     @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
 
     final class Puente {
         @JavascriptInterface public String estado() {
-            try { return new JSONObject().put("servicio", Servicio.vivo != null).put("apagado", Datos.apagado(MainActivity.this)).put("ventanas", Xiaomi.ventanas(MainActivity.this)).put("error", Datos.error).put("ultimo", Datos.pref(MainActivity.this).getLong("ultimo", 0)).put("porSubir", Datos.pref(MainActivity.this).getLong("sucio", 0) != 0).toString(); } catch (Exception e) { return "{}"; }
+            try { return new JSONObject().put("servicio", Servicio.vivo != null).put("apagado", Datos.apagado(MainActivity.this)).put("porque", Datos.porque(MainActivity.this)).put("igual", Datos.pref(MainActivity.this).getBoolean("igual", false)).put("activado", Arranque.activado(MainActivity.this)).put("puede", Arranque.puede(MainActivity.this)).put("inicio", Xiaomi.inicio(MainActivity.this)).put("bateria", getSystemService(android.os.PowerManager.class).isIgnoringBatteryOptimizations(getPackageName())).put("ventanas", Xiaomi.ventanas(MainActivity.this)).put("error", Datos.error).put("ultimo", Datos.pref(MainActivity.this).getLong("ultimo", 0)).put("porSubir", Datos.pref(MainActivity.this).getLong("sucio", 0) != 0).toString(); } catch (Exception e) { return "{}"; }
         }
         @JavascriptInterface public void llave(String k) { Datos.pref(MainActivity.this).edit().putString("llave", k).commit(); Datos.sincronizar(MainActivity.this, true); }
         @JavascriptInterface public String llaveGuardada() { return Datos.pref(MainActivity.this).getString("llave", ""); }
@@ -65,13 +66,17 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void permiso() { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
         @JavascriptInterface public void ventanas() { runOnUiThread(() -> Xiaomi.abre(MainActivity.this)); }
         @JavascriptInterface public void infoApp() { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
-        @JavascriptInterface public String diagnostico() { return Datos.pref(MainActivity.this).getString("diag", "Todavía no hay diagnóstico. Abre un chat en WhatsApp Business."); }
+        @JavascriptInterface public String diagnostico() { return Arranque.cierres(MainActivity.this) + Datos.pref(MainActivity.this).getString("diag", "Todavía no hay diagnóstico. Abre un chat en WhatsApp Business."); }
         @JavascriptInterface public void panel() { startActivity(new Intent(MainActivity.this, PanelActivity.class)); }
         @JavascriptInterface public String contactos() { return Datos.contactos(MainActivity.this).toString(); }
         @JavascriptInterface public void contacto(String j) { try { Datos.ponContacto(MainActivity.this, new JSONObject(j)); Datos.sincronizar(MainActivity.this, true); } catch (Exception e) { } }
         @JavascriptInterface public void sincronizar() { Datos.sincronizar(MainActivity.this, true); }
         /** Apagado: el botón no sale, no lee ningún chat y no registra nada. */
-        @JavascriptInterface public void apagar(boolean si) { Datos.pref(MainActivity.this).edit().putBoolean("apagado", si).commit(); Servicio.cambio(); Aviso.poner(MainActivity.this); }
+        @JavascriptInterface public void apagar(boolean si) { Datos.apaga(MainActivity.this, si); if (!si) runOnUiThread(() -> Arranque.revive(MainActivity.this)); }
+        @JavascriptInterface public void inicio() { runOnUiThread(() -> Xiaomi.abreInicio(MainActivity.this)); }
+        @SuppressLint("BatteryLife") @JavascriptInterface public void bateria() { runOnUiThread(() -> { try { startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()))); } catch (RuntimeException e) { } }); }
+        /** Android pregunta si agrega el acceso rápido; en los que no preguntan, se agrega a mano. */
+        @JavascriptInterface public boolean azulejo() { if (Build.VERSION.SDK_INT < 33) return false; runOnUiThread(() -> { try { getSystemService(android.app.StatusBarManager.class).requestAddTileService(new android.content.ComponentName(MainActivity.this, Azulejo.class), "Campaña", android.graphics.drawable.Icon.createWithResource(MainActivity.this, R.drawable.boton), getMainExecutor(), r -> { }); } catch (RuntimeException e) { } }); return true; }
         @JavascriptInterface public String verQue() { String v = ver; ver = ""; return v; }
         @JavascriptInterface public String actualizar(String b64) { return Paquete.pone(MainActivity.this, Base64.decode(b64, Base64.DEFAULT)); }
         @JavascriptInterface public void reinicia() { runOnUiThread(MainActivity.this::recreate); }

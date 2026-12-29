@@ -3,10 +3,15 @@
     <!-- El botón usa accesibilidad, solo en WhatsApp Business (res/xml/servicio.xml). Internet solo para la copia opcional en api.github.com -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Volver a prender su propio botón si Xiaomi cierra la app. Solo existe si Andrés lo da desde el PC (adb); sin él todo lo demás funciona -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <queries><package android:name="com.whatsapp.w4b" /></queries>
-    <application android:label="Campaña" android:icon="@drawable/icon" android:theme="@style/AppTheme"
+    <application android:name=".Arranque" android:label="Campaña" android:icon="@drawable/icon" android:theme="@style/AppTheme"
         android:allowBackup="false" android:usesCleartextTraffic="false" android:enableOnBackInvokedCallback="false">
-        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
+        <!-- No sale en las apps recientes: cerrarla desde ahí era lo que tumbaba el botón -->
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:excludeFromRecents="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|density|uiMode"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -31,7 +36,10 @@
                 <data android:mimeType="application/zip" />
             </intent-filter>
         </activity>
-        <receiver android:name=".Recordatorio" android:exported="false" />
+        <receiver android:name=".Recordatorio" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter></receiver>
+        <service android:name=".Azulejo" android:exported="true" android:label="Campaña" android:icon="@drawable/boton" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
         <provider android:name=".Imagenes" android:authorities="co.handeress.campana.imagenes"
             android:exported="false" android:grantUriPermissions="true" />
     </application>
