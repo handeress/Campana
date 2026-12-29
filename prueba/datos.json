@@ -1,0 +1,4 @@
+{"items":{"p1":{"tipo":"producto","nombre":"A-frame","claves":"aframe, a frame","orden":1,"t":1},"p2":{"tipo":"producto","nombre":"Pod Cube","claves":"cubo","orden":2,"t":1},
+"g":{"tipo":"bloque","prod":"p1","nombre":"Información general","texto":"Hola, gracias por escribir. Esta es la ficha de prueba.","imgs":["aaaaaaaaaaaaaaaaaaaaaaa1.jpg","aaaaaaaaaaaaaaaaaaaaaaa2.jpg"],"orden":1,"t":1},
+"pr":{"tipo":"bloque","prod":"p1","nombre":"Precio","texto":"Precio de prueba.","claves":"precio, cuanto vale","orden":2,"t":1},"ba":{"tipo":"bloque","prod":"p1","op":true,"nombre":"Baño","texto":"Baño adicional de prueba.","claves":"baño","orden":3,"t":1},
+"pa":{"tipo":"bloque","prod":"*","nombre":"Forma de pago","texto":"Pago de prueba.","claves":"pago","t":1},"s1":{"tipo":"post","nombre":"Post de prueba","prod":"p1","t":1}}}

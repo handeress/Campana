@@ -1,0 +1,118 @@
+package co.handeress.campana;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.util.Base64;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.Iterator;
+import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.regex.Pattern;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/** Lo guardado en el celular y su copia en GitHub (Bitacora-datos/campana). El celular escribe SOLO campana/registros/<equipo>.json. */
+final class Datos {
+    static final Pattern IMG = Pattern.compile("[0-9a-f]{16,64}\\.jpg");
+    private static final String API = "https://api.github.com/repos/handeress/Bitacora-datos/contents/";
+    static final ExecutorService HILO = Executors.newSingleThreadExecutor();
+    static volatile String error = "";
+    private static volatile long ultimo = 0;
+
+    static SharedPreferences pref(Context c) { return c.getSharedPreferences("campana", Context.MODE_PRIVATE); }
+    static String equipo(Context c) {
+        String e = pref(c).getString("equipo", "");
+        if (e.isEmpty()) { e = "cel-" + UUID.randomUUID().toString().substring(0, 6); pref(c).edit().putString("equipo", e).apply(); }
+        return e;
+    }
+    static File imagen(Context c, String n) { File d = new File(c.getFilesDir(), "imagenes"); d.mkdirs(); return new File(d, n); }
+
+    static byte[] todo(InputStream in) throws IOException {
+        try (InputStream i = in; ByteArrayOutputStream o = new ByteArrayOutputStream()) { byte[] b = new byte[16384]; int n; while ((n = i.read(b)) > 0) o.write(b, 0, n); return o.toByteArray(); }
+    }
+    static synchronized JSONObject leer(Context c, String n) {
+        File f = new File(c.getFilesDir(), n); if (!f.exists()) return new JSONObject();
+        try { return new JSONObject(new String(todo(new FileInputStream(f)), StandardCharsets.UTF_8)); } catch (Exception e) { return new JSONObject(); }
+    }
+    /** Escribe aparte y cambia el nombre: si el celular se apaga a la mitad, queda lo anterior. */
+    static void escribir(File f, byte[] b) throws IOException {
+        File t = new File(f.getPath() + ".tmp"); try (FileOutputStream o = new FileOutputStream(t)) { o.write(b); o.getFD().sync(); }
+        if (!t.renameTo(f)) throw new IOException("No se pudo guardar");
+    }
+    static synchronized void guardar(Context c, String n, JSONObject o) {
+        try { escribir(new File(c.getFilesDir(), n), o.toString().getBytes(StandardCharsets.UTF_8)); } catch (IOException e) { error = "El celular no dejó guardar"; }
+    }
+
+    /** Fichas: lo que edita Andrés y lo que carga Claude, ítem por ítem, gana el cambio más nuevo. */
+    static JSONObject items(Context c) {
+        JSONObject r = new JSONObject();
+        for (String n : new String[]{"claude.json", "datos.json"}) {
+            JSONObject x = leer(c, n).optJSONObject("items"); if (x == null) continue;
+            for (Iterator<String> k = x.keys(); k.hasNext(); ) { String i = k.next(); JSONObject a = x.optJSONObject(i), b = r.optJSONObject(i);
+                try { if (a != null && (b == null || a.optLong("t") >= b.optLong("t"))) r.put(i, a); } catch (JSONException e) { } }
+        }
+        return r;
+    }
+    static JSONObject contactos(Context c) { JSONObject x = leer(c, "registros.json").optJSONObject("contactos"); return x == null ? new JSONObject() : x; }
+    static synchronized void ponContacto(Context c, JSONObject r) {
+        try { JSONObject x = contactos(c); r.put("t", System.currentTimeMillis()); x.put(r.getString("id"), r); guardaContactos(c, x); } catch (JSONException e) { error = "Registro dañado"; }
+    }
+    private static void guardaContactos(Context c, JSONObject x) throws JSONException {
+        guardar(c, "registros.json", new JSONObject().put("equipo", equipo(c)).put("contactos", x)); pref(c).edit().putLong("sucio", System.currentTimeMillis()).commit();
+    }
+
+    /* ---------- GitHub ---------- */
+    private static final class Mal extends IOException { final int n; Mal(int n) { super(n == 401 ? "La llave no sirve o venció" : n == 403 || n == 404 ? "La llave no tiene permiso sobre los datos" : "GitHub respondió " + n); this.n = n; } }
+    private static byte[] pide(Context c, String metodo, String ruta, String cuerpo, boolean crudo) throws IOException {
+        HttpURLConnection h = (HttpURLConnection) new URL(API + ruta + (cuerpo == null ? "?_=" + System.currentTimeMillis() : "")).openConnection();
+        try {
+            h.setRequestMethod(metodo); h.setConnectTimeout(15000); h.setReadTimeout(30000); h.setUseCaches(false);
+            h.setRequestProperty("Authorization", "Bearer " + pref(c).getString("llave", "")); h.setRequestProperty("User-Agent", "Campana");
+            h.setRequestProperty("Accept", crudo ? "application/vnd.github.raw+json" : "application/vnd.github+json"); h.setRequestProperty("X-GitHub-Api-Version", "2022-11-28");
+            if (cuerpo != null) { h.setDoOutput(true); h.getOutputStream().write(cuerpo.getBytes(StandardCharsets.UTF_8)); }
+            int n = h.getResponseCode(); if (n >= 300) throw new Mal(n); return todo(h.getInputStream());
+        } finally { h.disconnect(); }
+    }
+    static void sincronizar(Context c, boolean ya) {
+        if (!ya && System.currentTimeMillis() - ultimo < 120000 && pref(c).getLong("sucio", 0) == 0) return;
+        HILO.execute(() -> { if (pref(c).getString("llave", "").isEmpty()) { error = "Falta la llave"; return; }
+            try { traer(c); subir(c); ultimo = System.currentTimeMillis(); pref(c).edit().putLong("ultimo", ultimo).apply(); error = ""; }
+            catch (Mal e) { error = e.getMessage(); } catch (Exception e) { error = "Sin señal"; } });
+    }
+    private static void traer(Context c) throws Exception {
+        for (String[] p : new String[][]{{"campana/app/datos.json", "datos.json"}, {"campana/claude/items.json", "claude.json"}})
+            try { JSONObject n = new JSONObject(new String(pide(c, "GET", p[0], null, true), StandardCharsets.UTF_8)); if (n.has("items")) guardar(c, p[1], n); } catch (Mal e) { if (e.n != 404) throw e; }
+        JSONObject x = items(c);
+        for (Iterator<String> k = x.keys(); k.hasNext(); ) { JSONObject b = x.optJSONObject(k.next()); JSONArray l = b == null || b.optBoolean("del") ? null : b.optJSONArray("imgs");
+            for (int i = 0; l != null && i < l.length(); i++) { String n = l.getString(i); if (!IMG.matcher(n).matches() || imagen(c, n).exists()) continue;
+                try { escribir(imagen(c, n), pide(c, "GET", "campana/imagenes/" + n, null, true)); } catch (Mal e) { if (e.n != 404) throw e; } } }
+        // Celular nuevo o app reinstalada: recoge los contactos ya registrados.
+        if (!pref(c).getBoolean("recogio", false)) {
+            try { JSONArray l = new JSONArray(new String(pide(c, "GET", "campana/registros", null, false), StandardCharsets.UTF_8));
+                for (int i = 0; i < l.length(); i++) { JSONObject y = new JSONObject(new String(pide(c, "GET", l.getJSONObject(i).getString("path"), null, true), StandardCharsets.UTF_8)).optJSONObject("contactos");
+                    synchronized (Datos.class) { JSONObject m = contactos(c); if (y != null) for (Iterator<String> k = y.keys(); k.hasNext(); ) { String id = k.next(); if (!m.has(id) || y.getJSONObject(id).optLong("t") > m.getJSONObject(id).optLong("t")) m.put(id, y.get(id)); } guardaContactos(c, m); } }
+            } catch (Mal e) { if (e.n != 404) throw e; }
+            pref(c).edit().putBoolean("recogio", true).commit();
+        }
+    }
+    private static void subir(Context c) throws Exception {
+        long s = pref(c).getLong("sucio", 0); if (s == 0) return;
+        String ruta = "campana/registros/" + equipo(c) + ".json", b = Base64.encodeToString(leer(c, "registros.json").toString(1).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+        for (int i = 0; ; i++) {
+            JSONObject q = new JSONObject().put("message", "Campaña: contactos").put("content", b);
+            try { q.put("sha", new JSONObject(new String(pide(c, "GET", ruta, null, false), StandardCharsets.UTF_8)).getString("sha")); } catch (Mal e) { if (e.n != 404) throw e; }
+            try { pide(c, "PUT", ruta, q.toString(), false); break; } catch (Mal e) { if ((e.n != 409 && e.n != 422) || i > 3) throw e; Thread.sleep(1500L * (i + 1)); }
+        }
+        synchronized (Datos.class) { if (pref(c).getLong("sucio", 0) == s) pref(c).edit().putLong("sucio", 0).commit(); }
+    }
+}

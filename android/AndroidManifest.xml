@@ -1,0 +1,24 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="co.handeress.campana">
+    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35" />
+    <!-- Solo api.github.com: fichas, imágenes y registro de contactos en el repositorio privado de Andrés -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <queries><package android:name="com.whatsapp.w4b" /></queries>
+    <application android:label="Campaña" android:icon="@drawable/icon" android:theme="@style/AppTheme"
+        android:allowBackup="false" android:usesCleartextTraffic="false" android:enableOnBackInvokedCallback="false">
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|density|uiMode"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <service android:name=".Servicio" android:exported="false" android:label="Campaña: botón en WhatsApp Business"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/servicio" />
+        </service>
+        <provider android:name=".Imagenes" android:authorities="co.handeress.campana.imagenes"
+            android:exported="false" android:grantUriPermissions="true" />
+    </application>
+</manifest>
