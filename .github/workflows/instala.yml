@@ -15,5 +15,5 @@ jobs:
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH" ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"; echo no | "$B/avdmanager" create avd -n t -k "$I" -d pixel_5
           emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect >/tmp/e.txt 2>&1 &
           adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 3; done; sleep 10
-          echo "RESULTADO Android $(adb shell getprop ro.build.version.release): $(adb install descargas/Campana.apk 2>&1 | tail -1)"
+          for a in Campana_sin_boton Campana; do echo "RESULTADO $a $(adb shell getprop ro.build.version.release): $(adb install -r descargas/$a.apk 2>&1 | tail -1)"; done
           adb shell am start -W -n co.handeress.campana/.MainActivity | grep Status; sleep 5; echo "RESULTADO vivo: $(adb shell pidof co.handeress.campana)"

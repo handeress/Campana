@@ -9,4 +9,5 @@ Envía la ficha de un producto al chat que Andrés tiene abierto en WhatsApp Bus
 - Reglas: cada envío lo toca Andrés, a un solo chat; si el contacto no es seguro o hay un mensaje a medio escribir, no envía. Solo se registran los contactos a los que se les envía algo o que él registra.
 
 ## Versiones
+- 0.1.1 (29/12/2026): `Campana_sin_boton.apk`, igual pero sin accesibilidad, porque el Redmi no dejó instalar la completa. Solo edita fichas y posts; la completa se instala encima.
 - 0.1 (29/12/2026): primera versión para probar en el celular de Andrés. APK firmado en `descargas/`.
