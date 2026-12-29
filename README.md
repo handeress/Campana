@@ -9,4 +9,4 @@ Envía la ficha de un producto al chat que Andrés tiene abierto en WhatsApp Bus
 - Reglas: cada envío lo toca Andrés, a un solo chat; si el contacto no es seguro o hay un mensaje a medio escribir, no envía. Solo se registran los contactos a los que se les envía algo o que él registra.
 
 ## Versiones
-- 0.1 (29/12/2026): prueba.
+- 0.1 (29/12/2026): primera versión para probar en el celular de Andrés. APK firmado en `descargas/`.
