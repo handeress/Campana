@@ -69,7 +69,7 @@ public final class Servicio extends AccessibilityService {
                 @Override public boolean onTouch(View v, MotionEvent e) {
                     if (e.getAction() == MotionEvent.ACTION_DOWN) { x0 = e.getRawX(); y0 = e.getRawY(); bx = lb.x; by = lb.y; mueve = largo = false; h.postDelayed(lar, 600); }
                     else if (e.getAction() == MotionEvent.ACTION_MOVE) { float dx = e.getRawX() - x0, dy = e.getRawY() - y0; if (!mueve && Math.hypot(dx, dy) > 12 * dp) { mueve = true; h.removeCallbacks(lar); } if (mueve && !largo) { lb.x = bx + (int) dx; lb.y = Math.max(0, by + (int) dy); if (visto) wm.updateViewLayout(boton, lb); } }
-                    else { h.removeCallbacks(lar); if (mueve) { int ancho = getResources().getDisplayMetrics().widthPixels, alto = getResources().getDisplayMetrics().heightPixels; lb.x = Math.min(Math.max(0, lb.x), ancho - lb.width); lb.y = Math.min(lb.y, alto - lb.height); if (visto) wm.updateViewLayout(boton, lb); Datos.pref(Servicio.this).edit().putInt("x", lb.x).putInt("y", lb.y).apply(); } else if (!largo && e.getAction() == MotionEvent.ACTION_UP) abre(false); }
+                    else { h.removeCallbacks(lar); if (mueve) { int ancho = getResources().getDisplayMetrics().widthPixels, alto = getResources().getDisplayMetrics().heightPixels; lb.x = Math.min(Math.max(0, lb.x), ancho - lb.width); lb.y = Math.min(lb.y, alto - lb.height); if (visto) wm.updateViewLayout(boton, lb); Datos.pref(Servicio.this).edit().putInt("x", lb.x).putInt("y", lb.y).apply(); } else if (!largo && e.getAction() == MotionEvent.ACTION_UP) abre(e.getEventTime() - e.getDownTime() >= 600); }   // por la duración del toque: con el celular lento el aviso de "oprimido" llega tarde
                     return true;
                 }
             });
@@ -139,7 +139,7 @@ public final class Servicio extends AccessibilityService {
         }
         void manda() {
             Lectura m = Lectura.de(getRootInActiveWindow()); if (m == null || !m.contacto.equals(a)) { mal("El chat cambió antes de enviar el texto"); return; }
-            if (m.enviar != null && m.aMedias() && toca(m.enviar)) { fin = System.currentTimeMillis() + 5000; h.postDelayed(this::confirma, 400); return; }
+            if (m.enviar() != null && m.aMedias() && toca(m.enviar())) { fin = System.currentTimeMillis() + 5000; h.postDelayed(this::confirma, 400); return; }
             if (System.currentTimeMillis() < fin) { h.postDelayed(this::manda, 350); return; }
             diag(getRootInActiveWindow(), "no encuentro el botón de enviar, " + m.campo()); mal("El texto quedó escrito, pero no encontré el botón de enviar");
         }
