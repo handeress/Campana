@@ -163,6 +163,7 @@ public final class Servicio extends AccessibilityService {
     /* ---------- Avisos ---------- */
     private final Runnable quita = this::quitaLetrero;
     private void avisa(String t, int ms) {
+        android.util.Log.i("CAMPANA", t.replace(" a " + (lec == null ? "" : lec.contacto), ""));   // sin nombres ni números
         h.removeCallbacks(quita);
         if (letrero == null) { letrero = new TextView(this); letrero.setTextColor(Color.WHITE); letrero.setTextSize(16); int p = (int) (14 * dp); letrero.setPadding(p, p, p, p); GradientDrawable g = new GradientDrawable(); g.setCornerRadius(8 * dp); g.setColor(Color.parseColor("#1d1b18")); letrero.setBackground(g);
             WindowManager.LayoutParams p2 = new WindowManager.LayoutParams(-1, -2, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE, PixelFormat.TRANSLUCENT); p2.gravity = Gravity.TOP; p2.y = (int) (70 * dp); p2.horizontalMargin = .04f; try { wm.addView(letrero, p2); } catch (RuntimeException e) { letrero = null; return; } }

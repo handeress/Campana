@@ -63,6 +63,12 @@ final class Datos {
         }
         return r;
     }
+    /** Suma lo que llega a lo que hay: nunca pisa una ficha más nueva. */
+    static synchronized void unirFichas(Context c, JSONObject n) throws JSONException {
+        JSONObject x = leer(c, "datos.json").optJSONObject("items"), y = n.getJSONObject("items"); if (x == null) x = new JSONObject();
+        for (Iterator<String> k = y.keys(); k.hasNext(); ) { String i = k.next(); JSONObject a = y.optJSONObject(i), b = x.optJSONObject(i); if (a != null && (b == null || a.optLong("t") >= b.optLong("t"))) x.put(i, a); }
+        guardar(c, "datos.json", new JSONObject().put("items", x));
+    }
     static JSONObject contactos(Context c) { JSONObject x = leer(c, "registros.json").optJSONObject("contactos"); return x == null ? new JSONObject() : x; }
     static synchronized void ponContacto(Context c, JSONObject r) {
         try { JSONObject x = contactos(c); r.put("t", System.currentTimeMillis()); x.put(r.getString("id"), r); guardaContactos(c, x); } catch (JSONException e) { error = "Registro dañado"; }
@@ -91,7 +97,7 @@ final class Datos {
     }
     private static void traer(Context c) throws Exception {
         for (String[] p : new String[][]{{"campana/app/datos.json", "datos.json"}, {"campana/claude/items.json", "claude.json"}})
-            try { JSONObject n = new JSONObject(new String(pide(c, "GET", p[0], null, true), StandardCharsets.UTF_8)); if (n.has("items")) guardar(c, p[1], n); } catch (Mal e) { if (e.n != 404) throw e; }
+            try { JSONObject n = new JSONObject(new String(pide(c, "GET", p[0], null, true), StandardCharsets.UTF_8)); if (n.has("items")) { if (p[1].equals("datos.json")) unirFichas(c, n); else guardar(c, p[1], n); } } catch (Mal e) { if (e.n != 404) throw e; }
         JSONObject x = items(c);
         for (Iterator<String> k = x.keys(); k.hasNext(); ) { JSONObject b = x.optJSONObject(k.next()); JSONArray l = b == null || b.optBoolean("del") ? null : b.optJSONArray("imgs");
             for (int i = 0; l != null && i < l.length(); i++) { String n = l.getString(i); if (!IMG.matcher(n).matches() || imagen(c, n).exists()) continue;

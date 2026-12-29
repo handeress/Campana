@@ -55,7 +55,7 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void llave(String k) { Datos.pref(MainActivity.this).edit().putString("llave", k).commit(); Datos.sincronizar(MainActivity.this, true); }
         @JavascriptInterface public String llaveGuardada() { return Datos.pref(MainActivity.this).getString("llave", ""); }
         /** La página ya editó: el botón usa lo nuevo de una, sin esperar a GitHub. */
-        @JavascriptInterface public void datos(String j) { try { JSONObject o = new JSONObject(j); if (o.has("items")) Datos.guardar(MainActivity.this, "datos.json", o); } catch (Exception e) { } }
+        @JavascriptInterface public void datos(String j) { try { JSONObject o = new JSONObject(j); if (o.has("items")) Datos.unirFichas(MainActivity.this, o); } catch (Exception e) { } }
         @JavascriptInterface public void imagen(String n, String b64) { try { if (Datos.IMG.matcher(n).matches()) Datos.escribir(Datos.imagen(MainActivity.this, n), Base64.decode(b64, Base64.DEFAULT)); } catch (Exception e) { Datos.error = "El celular no dejó guardar la imagen"; } }
         @JavascriptInterface public String contactos() { return Datos.contactos(MainActivity.this).toString(); }
         @JavascriptInterface public void contacto(String j) { try { Datos.ponContacto(MainActivity.this, new JSONObject(j)); Datos.sincronizar(MainActivity.this, true); } catch (Exception e) { } }
