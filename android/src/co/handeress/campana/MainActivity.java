@@ -48,9 +48,12 @@ public final class MainActivity extends Activity {
     @Override public void onBackPressed() { web.evaluateJavascript("window.atras?atras():false", s -> { if (!"true".equals(s)) finish(); }); }
     @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
 
+    /** La versión sin botón no declara el servicio de accesibilidad: solo edita fichas y posts. */
+    private boolean conBoton() { try { getPackageManager().getServiceInfo(new android.content.ComponentName(this, Servicio.class), 0); return true; } catch (android.content.pm.PackageManager.NameNotFoundException e) { return false; } }
+
     final class Puente {
         @JavascriptInterface public String estado() {
-            try { return new JSONObject().put("servicio", Servicio.vivo != null).put("error", Datos.error).put("ultimo", Datos.pref(MainActivity.this).getLong("ultimo", 0)).put("porSubir", Datos.pref(MainActivity.this).getLong("sucio", 0) != 0).toString(); } catch (Exception e) { return "{}"; }
+            try { return new JSONObject().put("servicio", Servicio.vivo != null).put("conBoton", conBoton()).put("error", Datos.error).put("ultimo", Datos.pref(MainActivity.this).getLong("ultimo", 0)).put("porSubir", Datos.pref(MainActivity.this).getLong("sucio", 0) != 0).toString(); } catch (Exception e) { return "{}"; }
         }
         @JavascriptInterface public void llave(String k) { Datos.pref(MainActivity.this).edit().putString("llave", k).commit(); Datos.sincronizar(MainActivity.this, true); }
         @JavascriptInterface public String llaveGuardada() { return Datos.pref(MainActivity.this).getString("llave", ""); }
