@@ -70,14 +70,14 @@ adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 6; foto b7-app
 verde() { adb exec-out screencap -p > build/v.png; python3 -c "
 from PIL import Image
 i=Image.open('build/v.png').convert('RGB');w,h=i.size;l=[(x,y) for y in range(0,h*2//5,6) for x in range(w*2//3,w,6) if (lambda p:p[0]<40 and 110<p[1]<145 and p[2]<80)(i.getpixel((x,y)))];print(*( (sum(a for a,_ in l)//len(l),sum(b for _,b in l)//len(l)) if len(l)>20 else ('','')))"; }
-SW=$(verde); echo "  interruptor en: $SW"; adb shell input tap $SW; sleep 2; foto b8-apagado
+adb shell input tap $((X/8)) $((Y-45*D/160)); sleep 2; adb shell input swipe $((X/2)) $((Y/3)) $((X/2)) $((Y*3/4)) 200; sleep 2; foto b7-app; SW=$(verde); echo "  interruptor en: $SW"; adb shell input tap $SW; sleep 2; foto b8-apagado
 chat --es chat "+57_377_777_7777" --es dice "info_aframe"; sleep 2; ok "apagado: no sale el botón ni registra a nadie" '[ -n "$SW" ] && [ $(B) = 0 ] && ! reg | grep -q "377 777"'
 adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 3; adb shell input tap $SW; sleep 2; chat --es dice "sigo_interesado"; sleep 2; ok "prendido otra vez: vuelve el botón y registra" '[ $(B) = 1 ] && reg | grep -q "377 777"'
 reg | python3 -c "import json,sys; d=json.load(sys.stdin); d['contactos']['t:573666666666']['seguir']='2026-01-01'; json.dump(d,open('build/r.json','w'))"; U=$(adb shell stat -c %u /data/data/$P/files/registros.json | tr -d '\r'); adb push build/r.json /data/data/$P/files/registros.json >/dev/null; adb shell chown $U:$U /data/data/$P/files/registros.json; adb shell restorecon /data/data/$P/files/registros.json
 adb shell am broadcast -n $P/.Recordatorio >/dev/null; sleep 2; ok "aviso diario: dice cuántos por seguir, sin nombres" 'adb shell dumpsys notification --noredact | grep -q "1 cliente por seguir"'; ok "el aviso diario queda programado" 'adb shell dumpsys alarm | grep -q "$P/.Recordatorio"'
 U=$(adb shell stat -c %u /data/data/$W/cache | tr -d '\r'); for z in bueno malo; do adb push build/$z.zip /data/data/$W/cache/$z.zip >/dev/null; adb shell chown $U:$U /data/data/$W/cache/$z.zip; adb shell restorecon /data/data/$W/cache/$z.zip; done
 web() { adb shell cat /data/data/$P/shared_prefs/campana.xml | grep -o 'name="web">[0-9.]*'; }
-chat --es paquete malo.zip; sleep 3; ok "una actualización sin la firma no entra" '[ -z "$(web)" ]'
-chat --es paquete bueno.zip; sleep 6; foto b9-actualizada; ok "una actualización firmada entra sin el PC" '[ "$(web)" = "name=\"web\">9.9" ]'
+chat --es paquete malo.zip; sleep 3; ok "una actualización sin la firma no entra" '[ -z "$(web)" ] && adb logcat -d -s CAMPANA:V | grep -q "Actualización: Ese archivo no trae la firma"'
+chat --es paquete bueno.zip; sleep 8; foto b9-actualizada; ok "una actualización firmada entra sin el PC" '[ "$(web)" = "name=\"web\">9.9" ]'
 { cat build/log1.txt; adb logcat -d; } | grep -A3 -E "FATAL EXCEPTION|chromium.*Uncaught" | grep -E "Process: (co.handeress|com.whatsapp)|Uncaught" | head -20 | tee build/errores.txt; adb logcat -d -s FALSO:V CAMPANA:V > build/falso.txt; gzip -f build/log1.txt; reg > build/registros.json; ok "no se cayó" '[ ! -s build/errores.txt ]'
 exit $MAL
