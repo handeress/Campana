@@ -20,7 +20,7 @@ import android.widget.FrameLayout;
 import org.json.JSONObject;
 
 public final class MainActivity extends Activity {
-    private WebView web; private ValueCallback<Uri[]> escoge;
+    private WebView web; private ValueCallback<Uri[]> escoge; private volatile String ver = "";
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -29,11 +29,11 @@ public final class MainActivity extends Activity {
             getWindow().setDecorFitsSystemWindows(false);
             f.setOnApplyWindowInsetsListener((v, i) -> { Insets s = i.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime()); v.setPadding(s.left, s.top, s.right, s.bottom); return WindowInsets.CONSUMED; });
         }
-        Datos.sembrar(this); Aviso.poner(this);
+        Datos.sembrar(this); Aviso.poner(this); Recordatorio.programa(this); ver = String.valueOf(getIntent().getStringExtra("ver"));
         web.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
-                if (escoge != null) escoge.onReceiveValue(null); escoge = cb;
-                try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 1); return true; } catch (RuntimeException e) { escoge = null; return false; }
+                if (escoge != null) escoge.onReceiveValue(null); escoge = cb; String[] a = p.getAcceptTypes(); String t = a != null && a.length > 0 && a[0].contains("/") ? a[0] : "*/*";
+                try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(t).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 1); return true; } catch (RuntimeException e) { escoge = null; return false; }
             }
         });
         web.addJavascriptInterface(new Puente(), "Android");
@@ -46,6 +46,7 @@ public final class MainActivity extends Activity {
         escoge.onReceiveValue(u); escoge = null;
     }
     @Override public void onRequestPermissionsResult(int q, String[] p, int[] r) { Aviso.poner(this); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); ver = String.valueOf(i.getStringExtra("ver")); }
     @Override protected void onResume() { super.onResume(); web.onResume(); Datos.sincronizar(this, false); web.evaluateJavascript("window.volvio&&volvio()", null); }
     @Override protected void onPause() { web.evaluateJavascript("window.sale&&sale()", null); super.onPause(); }
     @Override public void onBackPressed() { web.evaluateJavascript("window.atras?atras():false", s -> { if (!"true".equals(s)) finish(); }); }
@@ -53,13 +54,13 @@ public final class MainActivity extends Activity {
 
     final class Puente {
         @JavascriptInterface public String estado() {
-            try { return new JSONObject().put("servicio", Servicio.vivo != null).put("ventanas", Xiaomi.ventanas(MainActivity.this)).put("error", Datos.error).put("ultimo", Datos.pref(MainActivity.this).getLong("ultimo", 0)).put("porSubir", Datos.pref(MainActivity.this).getLong("sucio", 0) != 0).toString(); } catch (Exception e) { return "{}"; }
+            try { return new JSONObject().put("servicio", Servicio.vivo != null).put("apagado", Datos.apagado(MainActivity.this)).put("ventanas", Xiaomi.ventanas(MainActivity.this)).put("error", Datos.error).put("ultimo", Datos.pref(MainActivity.this).getLong("ultimo", 0)).put("porSubir", Datos.pref(MainActivity.this).getLong("sucio", 0) != 0).toString(); } catch (Exception e) { return "{}"; }
         }
         @JavascriptInterface public void llave(String k) { Datos.pref(MainActivity.this).edit().putString("llave", k).commit(); Datos.sincronizar(MainActivity.this, true); }
         @JavascriptInterface public String llaveGuardada() { return Datos.pref(MainActivity.this).getString("llave", ""); }
         /** La página ya editó: el botón usa lo nuevo de una, sin esperar a GitHub. */
         @JavascriptInterface public void datos(String j) { try { JSONObject o = new JSONObject(j); if (o.has("items")) Datos.unirFichas(MainActivity.this, o); } catch (Exception e) { } }
-        @JavascriptInterface public void imagen(String n, String b64) { try { if (Datos.IMG.matcher(n).matches()) Datos.escribir(Datos.imagen(MainActivity.this, n), Base64.decode(b64, Base64.DEFAULT)); } catch (Exception e) { Datos.error = "El celular no dejó guardar la imagen"; } }
+        @JavascriptInterface public void imagen(String n, String b64) { try { if (Datos.ARC.matcher(n).matches()) Datos.escribir(Datos.imagen(MainActivity.this, n), Base64.decode(b64, Base64.DEFAULT)); } catch (Exception e) { Datos.error = "El celular no dejó guardar el archivo"; } }
         @JavascriptInterface public String fichas() { return Datos.items(MainActivity.this).toString(); }
         @JavascriptInterface public void permiso() { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
         @JavascriptInterface public void ventanas() { runOnUiThread(() -> Xiaomi.abre(MainActivity.this)); }
@@ -69,6 +70,13 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public String contactos() { return Datos.contactos(MainActivity.this).toString(); }
         @JavascriptInterface public void contacto(String j) { try { Datos.ponContacto(MainActivity.this, new JSONObject(j)); Datos.sincronizar(MainActivity.this, true); } catch (Exception e) { } }
         @JavascriptInterface public void sincronizar() { Datos.sincronizar(MainActivity.this, true); }
+        /** Apagado: el botón no sale, no lee ningún chat y no registra nada. */
+        @JavascriptInterface public void apagar(boolean si) { Datos.pref(MainActivity.this).edit().putBoolean("apagado", si).commit(); Servicio.cambio(); Aviso.poner(MainActivity.this); }
+        @JavascriptInterface public String verQue() { String v = ver; ver = ""; return v; }
+        @JavascriptInterface public String actualizar(String b64) { return Paquete.pone(MainActivity.this, Base64.decode(b64, Base64.DEFAULT)); }
+        @JavascriptInterface public void reinicia() { runOnUiThread(MainActivity.this::recreate); }
+        @JavascriptInterface public void abrir(String n, String nombre) { if (!Datos.ARC.matcher(n).matches()) return; runOnUiThread(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(Imagenes.uri(n, nombre), "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); } catch (RuntimeException e) { android.widget.Toast.makeText(MainActivity.this, "No hay con qué abrir el PDF", android.widget.Toast.LENGTH_LONG).show(); } }); }
+        @JavascriptInterface public void chat(String num) { runOnUiThread(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("whatsapp://send?phone=" + num.replaceAll("\\D", ""))).setPackage(Datos.WA)); } catch (RuntimeException e) { } }); }
         @JavascriptInterface public void whatsapp() { Intent i = getPackageManager().getLaunchIntentForPackage(Datos.WA); if (i != null) startActivity(i); }
         @JavascriptInterface public void copiar(String t) { runOnUiThread(() -> ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Campaña", t))); }
         @JavascriptInterface public void compartir(String nombre, String t) { startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, nombre).putExtra(Intent.EXTRA_TEXT, t), nombre)); }

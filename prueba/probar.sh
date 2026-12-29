@@ -22,18 +22,18 @@ adb shell am start -W -n $P/.MainActivity; sleep 8; adb shell dumpsys activity a
 ok "abre con las fichas puestas, sin llave" 'hay "A-frame" && ! grep -qi "falta la llave" build/u.xml'
 adb shell am start -W -n $W/.Chat --es chat Alguien >/dev/null; sleep 2; adb shell cmd statusbar expand-notifications; sleep 3; foto 2-aviso; toca "Enviar ficha"; sleep 6; foto 3-panel
 ok "el aviso abre el panel encima del chat" 'adb shell dumpsys activity activities | grep ResumedActivity | grep -q PanelActivity'
-toca "A-frame"; sleep 1; toca "Enviar [0-9]"; sleep 4; foto 4-whatsapp
+toca "A-frame"; sleep 1; toca "Pasar a WhatsApp"; sleep 4; foto 4-whatsapp
 ok "sin chat: pasa imágenes y texto, y allá se escoge la persona" '[ $(visto "RECIBE 2 imagenes.*jid null texto Hola, gracias") = 1 ]'
 ok "sin chat no inventa contactos" '! reg | grep -q regis; [ "$(reg | grep -c mensaje)" = 0 ]'
 T=$(printf '29/12/26, 7:30 a. m. - Los mensajes están cifrados. Más información: toca.\n29/12/26, 7:31 a. m. - +57 300 000 0000: Hola, info del aframe\n29/12/26, 7:35 a. m. - Taukar: Claro\n29/12/26, 7:40 a. m. - +57 300 000 0000: ¿tiene baño?\n' | base64 -w0)
 adb shell am start -W -f 0x10008000 -n $W/.Chat --es exporta "+57_300_000_0000" --es texto "$T" >/dev/null; sleep 8; foto 5-exportado
-toca "Enviar texto"; sleep 4; foto 6-directo
+toca "Pasar a WhatsApp"; sleep 4; foto 6-directo
 ok "chat exportado: marca solo el baño y va directo a ese número" '[ $(visto "ABRE numero 573000000000 texto Baño adicional de prueba") = 1 ]'
 ok "queda el contacto con fecha, hora, mensaje y respuesta" 'reg | grep -q "\"hora\":\"07:31\"" && reg | grep -q "info del aframe" && reg | grep -q "\"respuestas\":\[{\"fecha\":\"2026-12-29\",\"hora\":\"07:40\"" && reg | grep -q "\"contenido\":\[\"Baño\"\]"'
 T=$(printf '28/12/26, 7:31 p. m. - Ana Prueba: Hola, info del aframe\n' | base64 -w0)
-adb shell am start -W -f 0x10008000 -n $W/.Chat --es exporta "Ana_Prueba" --es texto "$T" >/dev/null; sleep 7; foto 6b-ana; adb shell dumpsys activity activities | grep -E "ResumedActivity|Hist " | head -8 > build/ana.txt; adb logcat -d | grep -iE "campana|Background activity|chromium" | tail -25 >> build/ana.txt; toca "Enviar [0-9]"; cp build/u.xml build/ana.xml; foto 6c-ana; sleep 4
+adb shell am start -W -f 0x10008000 -n $W/.Chat --es exporta "Ana_Prueba" --es texto "$T" >/dev/null; sleep 7; foto 6b-ana; adb shell dumpsys activity activities | grep -E "ResumedActivity|Hist " | head -8 > build/ana.txt; adb logcat -d | grep -iE "campana|Background activity|chromium" | tail -25 >> build/ana.txt; toca "Pasar a WhatsApp"; cp build/u.xml build/ana.xml; foto 6c-ana; sleep 4
 ok "contacto con nombre guardado: registra y se escoge en WhatsApp" '[ $(visto "RECIBE 2 imagenes.*jid null") = 2 ] && reg | grep -q "Ana Prueba"'
-adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; toca "Contactos"; sleep 2; foto 7-contactos; toca ".57 300 000 0000"; sleep 2; foto 8-contacto
+adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; toca "Clientes"; sleep 2; foto 7-contactos; toca ".57 300 000 0000"; sleep 2; foto 8-contacto
 # ---------- El botón: de aquí en adelante no se usa uiautomator, porque apaga la accesibilidad ----------
 adb logcat -d > build/log1.txt; adb logcat -c; adb shell settings put secure enabled_accessibility_services $P/$P.Servicio; adb shell settings put secure accessibility_enabled 1; sleep 3
 chat() { adb shell am start -W -n $W/.Chat "$@" >/dev/null; sleep 4; }; espera() { for i in $(seq 1 "$2"); do adb logcat -d -s FALSO:V CAMPANA:V | grep -q "$1" && return; sleep 1; done; }
@@ -44,21 +44,40 @@ ok "un chat que no es de un producto no se guarda" '! reg | grep -qi "mama"'
 chat --es chat "+57_301_000_0000" --es dice "Hola,_quiero_informacion_del_aframe" --es anuncio "Cabaña_desde_11_millones"; sleep 2; foto b1-chat
 ok "el botón sale en el chat" '[ $(B) = 1 ]'
 ok "registra solo, sin tocar nada: mensaje, anuncio y producto" 'reg | grep -q "\"contacto\":\"+57 301 000 0000\"" && reg | grep -q "11 millones" && reg | grep -q "\"solo\":true"'
-adb shell input swipe $bx $by $bx $by 1100; espera "TEXTO a" 30; sleep 2; foto b2-enviado
-ok "toque largo: dos imágenes y el texto, solos, a ese número" '[ $(visto "RECIBE 2 imagenes.*jid 573010000000@s.whatsapp.net") = 1 ] && [ $(visto "IMAGENES 2 a +57 301 000 0000") = 1 ] && [ $(visto "TEXTO a +57 301 000 0000: Hola, gracias") = 1 ] && [ $(visto "TEXTO a") = 1 ]'
+E() { adb shell input tap $((X-26*D/160)) $((Y-45*D/160)); }; larga() { adb shell input swipe $bx $by $bx $by 1100; }
+uno() { reg | python3 -c "import json,sys; c=json.load(sys.stdin)['contactos'].get('$1',{}); e=(c.get('envios') or [{}])[-1]; print(len(c.get('envios') or []), e.get('imagenes'), e.get('docs'), e.get('texto'), e.get('estado'), 'seguir' if c.get('seguir') else '-')"; }
+larga; espera "RECIBE 2" 15; sleep 3; foto b2-previa; ok "toque largo: abre las imágenes en ese chat y no envía nada solo" '[ $(visto "RECIBE 2 imagenes.*jid 573010000000@s.whatsapp.net") = 1 ] && [ $(visto "IMAGENES") = 0 ]'
+E; espera "IMAGENES 2 a" 8; sleep 4; foto b2-texto; ok "él toca Enviar: salen las imágenes y queda puesto el texto, sin enviarlo" '[ $(visto "IMAGENES 2 a +57 301 000 0000") = 1 ] && [ $(visto "TEXTO a") = 0 ]'
+E; espera "Anotado" 12; sleep 2; foto b2-enviado; ok "él toca Enviar: sale el texto una vez y queda anotado con el seguimiento" '[ $(visto "TEXTO a +57 301 000 0000: Hola, gracias") = 1 ] && [ $(visto "IMAGENES") = 1 ] && [ "$(uno t:573010000000)" = "1 2 [] True completo seguir" ]'; uno t:573010000000
 ok "el campo vacío que dice Mensaje no se toma por borrador" 'adb logcat -d -s CAMPANA:V | grep -q "campo: largo 7, pista 0, enviar false, micrófono true, escrito false"'
-chat --es dice "Me_gusta,_cuanto_se_demora"; sleep 2; ok "anota sola la respuesta posterior" 'reg | grep -q "cuanto se demora"'
-chat --es dice "y_tiene_baño"; adb shell input tap $bx $by; sleep 6; foto b3-panel; adb shell input keyevent 4; sleep 2; ok "atrás cierra el panel sin enviar" '[ $(visto "TEXTO a") = 1 ]'
-chat --es chat "maria.ejemplo" --es dice "informacion_del_aframe"; adb shell input swipe $bx $by $bx $by 1100; espera "TEXTO a maria" 30; sleep 2; foto b4-usuario
-ok "contacto por nombre de usuario: lo escoge en la lista y envía" '[ $(visto "IMAGENES 2 a maria.ejemplo") = 1 ] && [ $(visto "TEXTO a maria.ejemplo") = 1 ]'
-chat --es chat "+57_311_111_1111" --es dice "info_aframe"; adb shell input tap $((X/3)) $((Y-45*D/160)); sleep 1; adb shell input text borrador; sleep 1; adb shell input swipe $bx $by $bx $by 1100; espera "medio escribir" 14
-ok "con un mensaje a medio escribir no envía nada, y lo dice" 'adb logcat -d -s CAMPANA:V | grep -q "campo: largo 8.*escrito true" && adb logcat -d -s CAMPANA:V | grep -q "medio escribir" && [ $(visto " a +57 311 111 1111") = 0 ]'
-sleep 7; adb shell am start -W -f 0x10008000 -n $W/.Chat --es chat "+57_333_333_3333" --es raro 1 --es dice "info_aframe" >/dev/null; sleep 5; adb shell input swipe $bx $by $bx $by 1100; espera "TEXTO a +57 333" 30; sleep 2
-ok "si WhatsApp le cambia el nombre interno a Enviar, igual envía una sola vez" '[ $(visto "IMAGENES 2 a +57 333 333 3333") = 1 ] && [ $(visto "TEXTO a +57 333 333 3333") = 1 ]'
-adb shell am start -W -f 0x10008000 -n $W/.Chat --es chat "+57_344_444_4444" --es mudo 1 --es dice "info_aframe" >/dev/null; sleep 5; adb shell input swipe $bx $by $bx $by 1100; espera "no abrió las imágenes" 14
-ok "si no se abren las imágenes lo dice y no manda el texto" 'adb logcat -d -s CAMPANA:V | grep -q "no abrió las imágenes. No envié nada" && [ $(visto " a +57 344 444 4444") = 0 ]'; sleep 7
+chat --es dice "Me_gusta,_cuanto_se_demora"; sleep 2; ok "anota sola la respuesta y quita el recordatorio" 'reg | grep -q "cuanto se demora" && [ "$(uno t:573010000000)" = "1 2 [] True completo -" ]'
+chat --es dice "y_tiene_baño"; adb shell input tap $bx $by; sleep 6; foto b3-panel; adb shell input keyevent 4; sleep 2; ok "atrás cierra el panel sin enviar" '[ $(visto "TEXTO a") = 1 ] && [ $(B) = 1 ]'
+chat --es chat "maria.ejemplo" --es dice "informacion_del_aframe"; larga; espera "RECIBE 2 imagenes.*jid null" 15; sleep 6; foto b4-usuario; ok "usuario sin número: lo escoge en la lista y queda en la vista previa" '[ $(visto "IMAGENES 2 a maria") = 0 ]'; E; espera "IMAGENES 2 a maria" 8; sleep 4; E; espera "TEXTO a maria" 8; sleep 3
+ok "y se envía a esa persona" '[ $(visto "IMAGENES 2 a maria.ejemplo") = 1 ] && [ $(visto "TEXTO a maria.ejemplo") = 1 ]'
+chat --es chat "+57_366_666_6666" --es dice "me_manda_planos_del_aframe"; larga; espera "RECIBE PDF" 15; sleep 3; E; espera "PDF 1 a" 8; sleep 4; E; espera "TEXTO a +57 366" 8; sleep 3; foto b5-pdf
+ok "PDF con su nombre y enlace en el texto, solo lo que preguntó" '[ $(visto "RECIBE PDF Planos V1.pdf %PDF") = 1 ] && [ $(visto "PDF 1 a +57 366 666 6666") = 1 ] && [ $(visto "TEXTO a +57 366 666 6666: Planos de prueba.//Ver en 3D: https://ejemplo.co/3d") = 1 ] && [ "$(uno t:573666666666)" = "1 0 ['"'"'Planos V1.pdf'"'"'] True completo seguir" ]'; uno t:573666666666
+chat --es chat "+57_355_555_5555" --es dice "info_aframe"; larga; espera "RECIBE 2 imagenes.*573555555555" 15; sleep 3; adb shell input keyevent 4; sleep 5; foto b6-cancela; chat --es chat "Otra_persona" --es dice "hola"; sleep 6
+ok "si se devuelve sin enviar, no anota nada" '[ $(visto " a +57 355 555 5555") = 0 ] && [ "$(uno t:573555555555)" = "0 None None None None -" ]'; uno t:573555555555
+chat --es chat "+57_311_111_1111" --es dice "info_aframe"; adb shell input tap $((X/3)) $((Y-45*D/160)); sleep 1; adb shell input text borrador; sleep 1; larga; espera "medio escribir" 14
+ok "con un mensaje a medio escribir no toca nada, y lo dice" 'adb logcat -d -s CAMPANA:V | grep -q "campo: largo 8.*escrito true" && adb logcat -d -s CAMPANA:V | grep -q "medio escribir" && [ $(visto " a +57 311 111 1111") = 0 ]'
+sleep 7; adb shell am start -W -f 0x10008000 -n $W/.Chat --es chat "+57_333_333_3333" --es raro 1 --es dice "info_aframe" >/dev/null; sleep 5; larga; espera "RECIBE 2 imagenes.*573333333333" 15; sleep 3; E; espera "IMAGENES 2 a +57 333" 8; sleep 4; E; espera "TEXTO a +57 333" 8; sleep 3
+ok "si WhatsApp le cambia el nombre interno a Enviar, igual funciona y anota" '[ $(visto "IMAGENES 2 a +57 333 333 3333") = 1 ] && [ $(visto "TEXTO a +57 333 333 3333") = 1 ] && [ "$(uno t:573333333333)" = "1 2 [] True completo seguir" ]'
+adb shell am start -W -f 0x10008000 -n $W/.Chat --es chat "+57_344_444_4444" --es mudo 1 --es dice "info_aframe" >/dev/null; sleep 5; larga; espera "no abrió los archivos" 14
+ok "si no se abren las imágenes lo dice y no pone el texto" 'adb logcat -d -s CAMPANA:V | grep -q "no abrió los archivos" && [ $(visto " a +57 344 444 4444") = 0 ]'; sleep 7
 chat --es chat "+57_322_222_2222" --es dice "buenas"; adb shell input swipe $bx $by $bx $by 1100; sleep 6; foto b5-duda; ok "si no sabe el producto no envía" '[ $(visto " a +57 322 222 2222") = 0 ]'; adb shell input keyevent 4; sleep 1
 adb shell input keyevent 3; sleep 4; foto b6-inicio; ok "fuera de WhatsApp no sale el botón" '[ $(B) = 0 ]'
-adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 5; foto b7-app
+adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 6; foto b7-app
+verde() { adb exec-out screencap -p > build/v.png; python3 -c "
+from PIL import Image
+i=Image.open('build/v.png').convert('RGB');w,h=i.size;l=[(x,y) for y in range(0,h*2//5,6) for x in range(w*2//3,w,6) if (lambda p:p[0]<40 and 110<p[1]<145 and p[2]<80)(i.getpixel((x,y)))];print(*( (sum(a for a,_ in l)//len(l),sum(b for _,b in l)//len(l)) if len(l)>20 else ('','')))"; }
+SW=$(verde); echo "  interruptor en: $SW"; adb shell input tap $SW; sleep 2; foto b8-apagado
+chat --es chat "+57_377_777_7777" --es dice "info_aframe"; sleep 2; ok "apagado: no sale el botón ni registra a nadie" '[ -n "$SW" ] && [ $(B) = 0 ] && ! reg | grep -q "377 777"'
+adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 3; adb shell input tap $SW; sleep 2; chat --es dice "sigo_interesado"; sleep 2; ok "prendido otra vez: vuelve el botón y registra" '[ $(B) = 1 ] && reg | grep -q "377 777"'
+reg | python3 -c "import json,sys; d=json.load(sys.stdin); d['contactos']['t:573666666666']['seguir']='2026-01-01'; json.dump(d,open('build/r.json','w'))"; U=$(adb shell stat -c %u /data/data/$P/files/registros.json | tr -d '\r'); adb push build/r.json /data/data/$P/files/registros.json >/dev/null; adb shell chown $U:$U /data/data/$P/files/registros.json; adb shell restorecon /data/data/$P/files/registros.json
+adb shell am broadcast -n $P/.Recordatorio >/dev/null; sleep 2; ok "aviso diario: dice cuántos por seguir, sin nombres" 'adb shell dumpsys notification --noredact | grep -q "1 cliente por seguir"'; ok "el aviso diario queda programado" 'adb shell dumpsys alarm | grep -q "$P/.Recordatorio"'
+U=$(adb shell stat -c %u /data/data/$W/cache | tr -d '\r'); for z in bueno malo; do adb push build/$z.zip /data/data/$W/cache/$z.zip >/dev/null; adb shell chown $U:$U /data/data/$W/cache/$z.zip; adb shell restorecon /data/data/$W/cache/$z.zip; done
+web() { adb shell cat /data/data/$P/shared_prefs/campana.xml | grep -o 'name="web">[0-9.]*'; }
+chat --es paquete malo.zip; sleep 3; ok "una actualización sin la firma no entra" '[ -z "$(web)" ]'
+chat --es paquete bueno.zip; sleep 6; foto b9-actualizada; ok "una actualización firmada entra sin el PC" '[ "$(web)" = "name=\"web\">9.9" ]'
 { cat build/log1.txt; adb logcat -d; } | grep -A3 -E "FATAL EXCEPTION|chromium.*Uncaught" | grep -E "Process: (co.handeress|com.whatsapp)|Uncaught" | head -20 | tee build/errores.txt; adb logcat -d -s FALSO:V CAMPANA:V > build/falso.txt; gzip -f build/log1.txt; reg > build/registros.json; ok "no se cayó" '[ ! -s build/errores.txt ]'
 exit $MAL

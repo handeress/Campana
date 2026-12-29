@@ -1,6 +1,7 @@
 package co.handeress.campana;
 
 import android.graphics.Rect;
+import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -52,6 +53,9 @@ final class Lectura {
         if (t.toLowerCase().matches("(escribe un |escribir |type a |nuevo )?(mensaje|message)[ .…]*")) return false;
         return enviar() != null || !micro(raiz);   // vacío: WhatsApp muestra el micrófono en vez de Enviar
     }
+    /** Cómo se ve el final del chat: si cambia y lo último es de Andrés, el envío salió. */
+    String firma() { List<AccessibilityNodeInfo> d = todos(raiz, "date"), s = todos(raiz, "status"); String h = ""; int y = -1, m = -1; for (AccessibilityNodeInfo n : d) if (arriba(n) >= y) { y = arriba(n); h = txt(n); } for (AccessibilityNodeInfo n : s) m = Math.max(m, arriba(n)); return d.size() + "|" + s.size() + "|" + h + "|" + (msj.isEmpty() ? "" : msj.get(msj.size() - 1).texto.hashCode()) + "|" + (m >= y - 60 && m >= 0 ? "yo" : "el"); }
+    static boolean esEnvio(AccessibilityEvent e) { AccessibilityNodeInfo n = e.getSource(); if (n != null && ((ID + "send").equals(n.getViewIdResourceName()) || dice(n, ENVIAR))) return true; return limpio(e.getContentDescription()).toLowerCase().matches(ENVIAR); }
     /** Se busca solo al enviar: recorrer la pantalla cada segundo la pondría lenta. */
     AccessibilityNodeInfo enviar() { if (!buscado) { buscado = true; env = envio(raiz); } return env; }
     String campo() { return "campo: largo " + limpio(campo.getText()).length() + ", pista " + limpio(campo.getHintText()).length() + (campo.isShowingHintText() ? " a la vista" : "") + ", enviar " + (enviar() != null) + ", micrófono " + micro(raiz) + ", escrito " + aMedias(); }

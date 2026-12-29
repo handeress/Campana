@@ -15,7 +15,7 @@ jobs:
         with: {distribution: temurin, java-version: '17'}
       - run: |
           mkdir -p build; yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" >/dev/null || true
-          pip install -q pillow; { bash android/build.sh android build/Campana.apk web && bash android/build.sh prueba build/Falso.apk && python3 prueba/imagenes.py && cp prueba/datos.json build/img/items.json && python3 android/semilla.py build/Campana.apk.sinfirma build/img build/con.apk && K=$HOME/.android/debug.keystore && $ANDROID_HOME/build-tools/35.0.0/zipalign -c 4 build/con.apk && $ANDROID_HOME/build-tools/35.0.0/apksigner sign --ks $K --ks-pass pass:android --v4-signing-enabled false --out build/Campana.apk build/con.apk; } 2>&1 | tee build/compila.txt; exit ${PIPESTATUS[0]}
+          pip install -q pillow; { bash android/build.sh android build/Campana.apk web && bash android/build.sh prueba build/Falso.apk && python3 prueba/imagenes.py && cp prueba/datos.json build/img/items.json && python3 android/semilla.py build/Campana.apk.sinfirma build/img build/con.apk && K=$HOME/.android/debug.keystore && $ANDROID_HOME/build-tools/35.0.0/zipalign -c 4 build/con.apk && $ANDROID_HOME/build-tools/35.0.0/apksigner sign --ks $K --ks-pass pass:android --v4-signing-enabled false --out build/Campana.apk build/con.apk && keytool -importkeystore -noprompt -srckeystore $K -srcstorepass android -destkeystore build/k.p12 -deststoretype PKCS12 -deststorepass android 2>/dev/null && openssl pkcs12 -in build/k.p12 -passin pass:android -nodes -nocerts -out build/k.pem && openssl genrsa -out build/otra.pem 2048 2>/dev/null && VER=9.9 python3 android/paquete.py build/bueno.zip 1 build/k.pem && VER=9.9 python3 android/paquete.py build/malo.zip 1 build/otra.pem && rm build/k.p12 build/k.pem build/otra.pem; } 2>&1 | tee build/compila.txt; exit ${PIPESTATUS[0]}
         shell: bash {0}
       - name: Probarlo en un Android
         run: |
@@ -24,7 +24,7 @@ jobs:
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH" ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$B/avdmanager" create avd -n t -k "system-images;android-34;google_apis;x86_64" -d pixel_5
           emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect >build/emulador.txt 2>&1 &
-          timeout 900 bash prueba/probar.sh 2>&1 | tee build/resultado.txt; exit ${PIPESTATUS[0]}
+          timeout 1300 bash prueba/probar.sh 2>&1 | tee build/resultado.txt; exit ${PIPESTATUS[0]}
         shell: bash {0}
       - name: Dejar el APK y las capturas en la rama apk-prueba
         if: always()

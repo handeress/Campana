@@ -31,6 +31,7 @@
                 <data android:mimeType="application/zip" />
             </intent-filter>
         </activity>
+        <receiver android:name=".Recordatorio" android:exported="false" />
         <provider android:name=".Imagenes" android:authorities="co.handeress.campana.imagenes"
             android:exported="false" android:grantUriPermissions="true" />
     </application>
