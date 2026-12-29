@@ -35,7 +35,7 @@ public final class PanelActivity extends Activity {
         super.onCreate(b); Datos.sembrar(this);
         JSONObject d = new JSONObject(); try { d.put("items", Datos.items(this)).put("contactos", Datos.contactos(this)).put("ahora", LocalDateTime.now().toString()); String a = getIntent().getAction(); if (Intent.ACTION_SEND.equals(a) || Intent.ACTION_SEND_MULTIPLE.equals(a)) d.put("chat", chat(getIntent())); } catch (Exception e) { }
         dat = d.toString();
-        FrameLayout f = new FrameLayout(this); f.setBackgroundColor(Color.argb(110, 0, 0, 0)); web = Web.crear(this); web.setBackgroundColor(Color.TRANSPARENT); f.addView(web); setContentView(f);
+        FrameLayout f = new FrameLayout(this); f.setBackgroundColor(Color.argb(110, 0, 0, 0)); web = Web.crear(this, this::finish); web.setBackgroundColor(Color.TRANSPARENT); f.addView(web); setContentView(f);
         if (Build.VERSION.SDK_INT >= 30) { getWindow().setDecorFitsSystemWindows(false); f.setOnApplyWindowInsetsListener((v, i) -> { Insets s = i.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime()); v.setPadding(s.left, s.top, s.right, s.bottom); return WindowInsets.CONSUMED; }); }
         web.addJavascriptInterface(new Puente(), "Panel"); web.loadUrl("https://" + Web.HOST + "/panel.html");
     }

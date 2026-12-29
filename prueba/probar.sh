@@ -15,8 +15,8 @@ for m in re.finditer(r'<node[^>]*>',t):
     if re.search(r'(text|content-desc)="'+sys.argv[1],n):
         b=list(map(int,re.findall(r'\d+',re.search(r'bounds="([^"]+)"',n).group(1)))); print((b[0]+b[2])//2,(b[1]+b[3])//2); break
 Y
-); [ -n "$X" ] && { adb shell input tap $X; return 0; }; sleep 2; done; echo "  no encontré: $1"; return 1; }
-hay() { for i in 1 2 3 4 5; do adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml build/u.xml >/dev/null 2>&1; grep -q "$1" build/u.xml && return 0; sleep 2; done; return 1; }
+); [ -n "$X" ] && { adb shell input tap $X; return 0; }; sleep 2; done; echo "  no encontré: $1 · $(adb shell uiautomator dump /sdcard/u.xml 2>&1 | tail -1) · $(grep -o 'text="[^"]\+"' build/u.xml | head -3 | tr '\n' ' ')"; return 1; }
+hay() { for i in 1 2 3 4 5; do adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml build/u.xml >/dev/null 2>&1; grep -q "$1" build/u.xml && return 0; adb shell input keyevent 61; sleep 3; done; grep -o 'text="[^"]\+"' build/u.xml | head -5; return 1; }
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb shell am start -W -n $P/.MainActivity; sleep 8; adb shell dumpsys activity activities | grep ResumedActivity | head -2; foto 1-app
 ok "abre con las fichas puestas, sin llave" 'hay "A-frame" && ! grep -qi "falta la llave" build/u.xml'

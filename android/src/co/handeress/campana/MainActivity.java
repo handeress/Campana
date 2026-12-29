@@ -24,7 +24,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        FrameLayout f = new FrameLayout(this); f.setBackgroundColor(Color.parseColor("#f4f1ea")); web = Web.crear(this); web.setBackgroundColor(Color.parseColor("#f4f1ea")); f.addView(web); setContentView(f);
+        FrameLayout f = new FrameLayout(this); f.setBackgroundColor(Color.parseColor("#f4f1ea")); web = Web.crear(this, this::recreate); web.setBackgroundColor(Color.parseColor("#f4f1ea")); f.addView(web); setContentView(f);
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
             f.setOnApplyWindowInsetsListener((v, i) -> { Insets s = i.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime()); v.setPadding(s.left, s.top, s.right, s.bottom); return WindowInsets.CONSUMED; });

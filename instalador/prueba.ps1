@@ -31,5 +31,8 @@ $o=corre 'manual' @('192.168.1.5:37123','123456','192.168.1.5:40001'); ok 'si no
 $o=corre 'normal' @('192.168.1.5:37123','111111'); ok 'codigo malo: lo explica y no instala' (($o -match 'No se vinculo') -and -not ($reg -match 'install')) "$o`n$reg"
 $o=corre 'restringe' @('192.168.1.5:37123','123456'); ok 'Xiaomi lo restringe: dice que falta prender' (($o -match 'NO se instalo') -and ($o -match 'Instalar via USB')) "$o`n$reg"
 Remove-Item Env:ADB_PRUEBA; Set-Content "$d\ent.txt" @('192.0.2.1:1','000000') -Encoding ascii
-$o = cmd /c "`"$d\Instalar Campana.bat`" < `"$d\ent.txt`" 2>&1" | Out-String; ok 'baja la herramienta de Google y llega a vincular' ((Test-Path "$d\platform-tools\adb.exe") -and ($o -match 'No se vinculo')) $o
+$env:ADB_PRUEBA="$d\platform-tools\adb.exe"
+$p = Start-Process cmd -ArgumentList "/c `"`"$d\Instalar Campana.bat`" < `"$d\ent.txt`" > `"$d\sal.txt`" 2>&1`"" -PassThru -WindowStyle Hidden; $fin = $p.WaitForExit(180000); Start-Sleep 1; $o = Get-Content "$d\sal.txt" -Raw -ErrorAction SilentlyContinue
+ok 'baja la herramienta de Google y, si no encuentra el celular, termina y lo dice' ($fin -and (Test-Path "$d\platform-tools\adb.exe") -and ($o -match 'No se vinculo')) "termino: $fin`n$o"
+Get-Process adb -ErrorAction SilentlyContinue | Stop-Process -Force
 exit $mal

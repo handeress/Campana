@@ -17,11 +17,13 @@ final class Web {
     static final String HOST = "appassets.androidplatform.net";
     private static final HashSet<String> ARCH = new HashSet<>(Arrays.asList("index.html", "panel.html", "logica.js", "uso.js", "solicitudes.js"));
     @SuppressLint("SetJavaScriptEnabled")
-    static WebView crear(Context c) {
+    static WebView crear(Context c, Runnable alMorir) {
         WebView w = new WebView(c);
         w.getSettings().setJavaScriptEnabled(true); w.getSettings().setAllowFileAccess(false); w.getSettings().setAllowContentAccess(true); w.getSettings().setDomStorageEnabled(true);
         w.getSettings().setTextZoom(100);
         w.setWebViewClient(new WebViewClient() {
+            /** Con poca memoria Android cierra la página: se vuelve a abrir, sin tumbar la app ni el botón. */
+            @Override public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) { alMorir.run(); return true; }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl(); String s = u.getScheme(), p = u.getPath();
