@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="co.handeress.campana">
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35" />
-    <!-- Sin permisos especiales: ni accesibilidad, ni leer otras apps. Internet solo para la copia opcional en api.github.com -->
+    <!-- El botón usa accesibilidad, solo en WhatsApp Business (res/xml/servicio.xml). Internet solo para la copia opcional en api.github.com -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <queries><package android:name="com.whatsapp.w4b" /></queries>
@@ -14,6 +14,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <service android:name=".Servicio" android:exported="false" android:label="Campaña: botón en WhatsApp Business"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/servicio" />
+        </service>
         <!-- El panel: sale desde el aviso fijo, desde la app o al compartirle un chat exportado -->
         <activity android:name=".PanelActivity" android:exported="true" android:theme="@style/Panel" android:taskAffinity="co.handeress.campana.panel" android:excludeFromRecents="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|density|uiMode"

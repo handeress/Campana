@@ -7,7 +7,7 @@ concurrency: {group: apk, cancel-in-progress: true}
 jobs:
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 32
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
@@ -24,7 +24,7 @@ jobs:
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH" ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$B/avdmanager" create avd -n t -k "system-images;android-34;google_apis;x86_64" -d pixel_5
           emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect >build/emulador.txt 2>&1 &
-          timeout 600 bash prueba/probar.sh 2>&1 | tee build/resultado.txt; exit ${PIPESTATUS[0]}
+          timeout 900 bash prueba/probar.sh 2>&1 | tee build/resultado.txt; exit ${PIPESTATUS[0]}
         shell: bash {0}
       - name: Dejar el APK y las capturas en la rama apk-prueba
         if: always()

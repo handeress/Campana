@@ -16,28 +16,33 @@ h2{font-size:15px;color:var(--gris);font-weight:600;margin:16px 0 0}.b{display:g
 </style></head><body><button id="fuera" aria-label="Cerrar"></button><div id="h"><div class="cab"><b id="q"></b><button class="x" id="x" aria-label="Cerrar">×</button></div><main id="m"></main><div class="pie"><button id="reg">Solo registrar</button><button class="p" id="env">Enviar</button></div></div>
 <script src="logica.js"></script><script>
 'use strict';
-const L=Logica,E=L.E,$=q=>document.querySelector(q),X=JSON.parse(Panel.datos()),I=X.items,CH=X.chat?L.leeChat(X.chat):null;if(CH)Object.assign(X,CH);const R0=CH&&(X.contactos||{})[CH.id];X.registro=R0&&!R0.del?R0:null;const A=L.analiza(I,X),OK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>';
+const L=Logica,E=L.E,$=q=>document.querySelector(q),X=JSON.parse(Panel.datos()),I=X.items,SV=!X.chat&&!!X.mensajes,CH=X.chat?L.leeChat(X.chat):null;if(CH)Object.assign(X,CH);const R0=CH&&(X.contactos||{})[CH.id];if(!SV)X.registro=R0&&!R0.del?R0:null;const A=L.analiza(I,X),OK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>';
 let prod=A.prod,post=A.post,sel=new Set(A.marcados),libre='',manual=null,ver=false,punt=new Set(A.puntual);
 const armado=()=>L.arma(I,[...sel],libre),texto=()=>manual===null?armado().texto:manual;
-function registro(){if(!CH)return null;const r=L.registra(CH,X.registro,X.ahora);r.prod=prod;r.post=post;r.producto=(I[prod]||{}).nombre||'';r.postNombre=(I[post]||{}).nombre||'';return r}
+/* SV: el botón leyó el chat abierto. CH: chat exportado. Ninguno: solo escoger qué mandar. */
+function registro(){if(SV){const r=X.registro||{id:X.id,contacto:X.contacto,numero:X.numero},s=X.mensajes.filter(m=>!m.mio),p=s[0]||{},n=X.ahora;
+ if(!r.regFecha){r.regFecha=n.slice(0,10);r.regHora=n.slice(11,16);if(!r.fecha){r.fecha=p.fecha||n.slice(0,10);r.hora=p.hora||n.slice(11,16);r.mensaje=s.map(m=>m.texto).join('\n');r.anuncio=p.extra||''}r.iniciales=s.map(m=>({fecha:m.fecha,hora:m.hora,texto:m.texto}));r.estado=r.estado||'nuevo'}
+ r.prod=prod;r.post=post;r.producto=(I[prod]||{}).nombre||'';r.postNombre=(I[post]||{}).nombre||'';return r}
+ if(!CH)return null;const r=L.registra(CH,X.registro,X.ahora);r.prod=prod;r.post=post;r.producto=(I[prod]||{}).nombre||'';r.postNombre=(I[post]||{}).nombre||'';return r}
 function pinta(){const P=L.lista(I,'producto'),S=L.lista(I,'post').filter(s=>!prod||s.prod===prod||!s.prod),B=L.bloques(I,prod),y=(X.registro&&X.registro.envios)||[],u=y[y.length-1];
- $('#reg').hidden=!CH;$('#q').innerHTML=!CH?`Enviar ficha<small>${X.chat?'No pude leer ese chat':'La persona la escoges en WhatsApp'}</small>`:`Enviar a ${E(X.contacto)}<small>${u?`Ya le enviaste ${E((u.contenido||[]).join(', ')||'un mensaje')} el ${u.fecha.split('-').reverse().slice(0,2).join('/')}`:'Contacto nuevo'}</small>`;
+ $('#reg').hidden=!CH&&!SV;$('#q').innerHTML=!CH&&!SV?`Enviar ficha<small>${X.chat?'No pude leer ese chat':'La persona la escoges en WhatsApp'}</small>`:`Enviar a ${E(X.contacto)}<small>${u?`Ya le enviaste ${E((u.contenido||[]).join(', ')||'un mensaje')} el ${u.fecha.split('-').reverse().slice(0,2).join('/')}`:'Contacto nuevo'}</small>`;
  const fila=b=>{const s=L.sirve(b);return`<button class="b" role="checkbox" aria-checked="${sel.has(b.id)}" data-b="${b.id}" ${s?'':'disabled'}><i>${OK}</i><span>${E(b.nombre)}${s?(punt.has(b.id)?' <em>preguntó por esto</em>':''):' <em>sin terminar</em>'}<small>${E((b.texto||'').replace(/\s+/g,' ')||((b.imgs||[]).length+' imágenes'))}</small></span>${(b.imgs||[]).length?`<img src="img/${b.imgs[0]}" alt="">`:'<span></span>'}</button>`},g=(t,l)=>l.length?`<h2>${t}</h2>`+l.map(fila).join(''):'';
  $('#m').innerHTML=(P.length?'':'<p class="av">Todavía no hay fichas en el celular. Ábrelas en Campaña.</p>')+(A.pregunta?`<div class="dijo">${E(A.pregunta.slice(-600))}</div>`:'')+
  (P.length>1?`<div class="ch" role="group" aria-label="Producto">${P.map(p=>`<button data-p="${p.id}" class="${p.id===prod?'on':''}" aria-pressed="${p.id===prod}">${E(p.nombre)}</button>`).join('')}</div>`:'')+
  `<textarea id="lib" rows="1" placeholder="Respuesta puntual (opcional)" aria-label="Respuesta puntual">${E(libre)}</textarea>`+
  g('Ficha',B.filter(b=>!b.op&&b.prod!=='*'))+g('Opcionales',B.filter(b=>b.op&&b.prod!=='*'))+g('Para cualquier producto',B.filter(b=>b.prod==='*'))+
- (CH&&S.length?`<h2>Viene del post</h2><select id="post" aria-label="Post" style="margin-top:6px"><option value="">No sé</option>${S.map(s=>`<option value="${s.id}" ${s.id===post?'selected':''}>${E(s.nombre)}</option>`).join('')}</select>`:'')+
+ ((CH||SV)&&S.length?`<h2>Viene del post</h2><select id="post" aria-label="Post" style="margin-top:6px"><option value="">No sé</option>${S.map(s=>`<option value="${s.id}" ${s.id===post?'selected':''}>${E(s.nombre)}</option>`).join('')}</select>`:'')+
  `<button class="lk" id="ver">${ver?'Ocultar el mensaje':'Ver y corregir el mensaje'}</button>${ver?`<textarea id="man" rows="8" aria-label="Mensaje completo">${E(texto())}</textarea>`:''}`;
  crece();pie()}
 const crece=()=>document.querySelectorAll('textarea').forEach(t=>{t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,260)+'px'});
 function pie(){const a=armado(),t=texto().trim(),n=a.imgs.length;$('#env').disabled=!t&&!n;$('#env').textContent=!t&&!n?'Marca qué enviar':'Enviar '+[n&&(n===1?'1 imagen':n+' imágenes'),t&&'texto'].filter(Boolean).join(' y ')}
-function enviar(){const a=armado(),t=texto().trim();if(!t&&!a.imgs.length)return;const r=registro();Panel.enviar(JSON.stringify({numero:X.numero||'',texto:t,imgs:a.imgs,contenido:a.nombres.concat(libre.trim()?['Respuesta puntual']:[]),registro:r}))}
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='fuera'||b.id==='x')return Panel.cerrar();if(b.id==='env'){return enviar()}if(b.id==='reg')return Panel.registrar(JSON.stringify(registro()));
+function enviar(){const a=armado(),t=texto().trim();if(!t&&!a.imgs.length)return;const r=registro();Panel.enviar(JSON.stringify({contacto:X.contacto||'',numero:X.numero||'',texto:t,imgs:a.imgs,contenido:a.nombres.concat(libre.trim()?['Respuesta puntual']:[]),registro:r}))}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='fuera'||b.id==='x')return Panel.cerrar();if(b.id==='env'){b.disabled=true;setTimeout(()=>b.disabled=false,2500);return enviar()}if(b.id==='reg')return Panel.registrar(JSON.stringify(registro()));
  if(b.id==='ver'){ver=!ver;const y=$('#m').scrollTop;pinta();$('#m').scrollTop=ver?1e6:y;return}
  if(b.dataset.p){prod=b.dataset.p;const m=L.marca(I,prod,A.preg,!!(X.registro&&(X.registro.envios||[]).length));sel=new Set(m.marcados);punt=new Set(m.puntual);manual=null;const s=I[post];if(s&&s.prod&&s.prod!==prod)post='';return pinta()}
  if(b.dataset.b){const i=b.dataset.b;sel.has(i)?sel.delete(i):sel.add(i);manual=null;const y=$('#m').scrollTop;pinta();$('#m').scrollTop=y}});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='lib'){libre=t.value;manual=null;if($('#man'))$('#man').value=texto()}if(t.id==='man')manual=t.value;crece();pie()});
 document.addEventListener('change',e=>{if(e.target.id==='post')post=e.target.value});
-pinta();
+/* Toque largo en el botón: envía de una solo si sabe qué producto es y hay algo que enviar. */
+if(X.deUna&&A.seguro&&A.marcados.length)enviar();else pinta();
 </script></body></html>

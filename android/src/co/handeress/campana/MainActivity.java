@@ -9,6 +9,7 @@ import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.util.Base64;
 import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
@@ -52,7 +53,7 @@ public final class MainActivity extends Activity {
 
     final class Puente {
         @JavascriptInterface public String estado() {
-            try { return new JSONObject().put("error", Datos.error).put("ultimo", Datos.pref(MainActivity.this).getLong("ultimo", 0)).put("porSubir", Datos.pref(MainActivity.this).getLong("sucio", 0) != 0).toString(); } catch (Exception e) { return "{}"; }
+            try { return new JSONObject().put("servicio", Servicio.vivo != null).put("error", Datos.error).put("ultimo", Datos.pref(MainActivity.this).getLong("ultimo", 0)).put("porSubir", Datos.pref(MainActivity.this).getLong("sucio", 0) != 0).toString(); } catch (Exception e) { return "{}"; }
         }
         @JavascriptInterface public void llave(String k) { Datos.pref(MainActivity.this).edit().putString("llave", k).commit(); Datos.sincronizar(MainActivity.this, true); }
         @JavascriptInterface public String llaveGuardada() { return Datos.pref(MainActivity.this).getString("llave", ""); }
@@ -60,6 +61,9 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void datos(String j) { try { JSONObject o = new JSONObject(j); if (o.has("items")) Datos.unirFichas(MainActivity.this, o); } catch (Exception e) { } }
         @JavascriptInterface public void imagen(String n, String b64) { try { if (Datos.IMG.matcher(n).matches()) Datos.escribir(Datos.imagen(MainActivity.this, n), Base64.decode(b64, Base64.DEFAULT)); } catch (Exception e) { Datos.error = "El celular no dejó guardar la imagen"; } }
         @JavascriptInterface public String fichas() { return Datos.items(MainActivity.this).toString(); }
+        @JavascriptInterface public void permiso() { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
+        @JavascriptInterface public void infoApp() { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
+        @JavascriptInterface public String diagnostico() { return Datos.pref(MainActivity.this).getString("diag", "Todavía no hay diagnóstico. Abre un chat en WhatsApp Business."); }
         @JavascriptInterface public void panel() { startActivity(new Intent(MainActivity.this, PanelActivity.class)); }
         @JavascriptInterface public String contactos() { return Datos.contactos(MainActivity.this).toString(); }
         @JavascriptInterface public void contacto(String j) { try { Datos.ponContacto(MainActivity.this, new JSONObject(j)); Datos.sincronizar(MainActivity.this, true); } catch (Exception e) { } }
