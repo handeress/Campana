@@ -28,7 +28,7 @@ Set-Content "$d\adb.cmd" $falso -Encoding ascii
 function corre($modo,$ent){ $env:ADB_PRUEBA="$d\adb.cmd"; $env:MODO=$modo; $env:REG="$d\reg.txt"; Remove-Item "$d\reg.txt*" -ErrorAction SilentlyContinue; Set-Content "$d\ent.txt" $ent -Encoding ascii; $o = cmd /c "`"$d\Instalar Campana.bat`" < `"$d\ent.txt`" 2>&1" | Out-String; $script:reg = if(Test-Path "$d\reg.txt"){Get-Content "$d\reg.txt" -Raw}else{''}; $o }
 $o=corre 'normal' @('W','192.168.1.5:37123','123456'); ok 'sin el APK al lado lo dice' ($o -match 'Falta Campana.apk') $o
 Set-Content "$d\Campana.apk" 'x'
-$o=corre 'cable' @(''); ok 'con cable instala de una, sin preguntar nada' (($o -match 'LISTO') -and ($reg -match '-s a1b2c3d4 install -r Campana.apk') -and -not ($o -match 'Wi-Fi')) "$o`n$reg"
+$o=corre 'cable' @(''); ok 'con cable instala de una, sin preguntar nada' (($o -match 'LISTO') -and ($reg -match '-s "?a1b2c3d4"? install -r Campana.apk') -and -not ($o -match 'Wi-Fi')) "$o`n$reg"
 $o=corre 'permiso' @(''); ok 'con cable espera el permiso del celular y sigue' (($o -match 'Permitir siempre') -and ($o -match 'LISTO')) "$o`n$reg"
 $o=corre 'normal' @('','',''); ok 'sin celular: dice que revisar y termina' (($o -match 'Todavia no veo') -and ($o -match 'No encontre') -and -not ($reg -match 'install')) "$o`n$reg"
 $o=corre 'normal' @('W','192.168.1.5:37123','123456'); ok 'vincula, se conecta solo e instala' (($o -match 'LISTO') -and ($reg -match 'pair 192.168.1.5:37123 123456') -and ($reg -match 'install -r Campana.apk')) "$o`n$reg"
