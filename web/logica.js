@@ -49,7 +49,7 @@
     const re = /^\[?(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::\d{2})?[\s\u00a0\u202f]*([ap])?\.?[\s\u00a0\u202f]*m?\.?\]?\s*(?:-\s*)?(.*)$/i;
     for (const l of lim(c.texto).split(/\r?\n/)) { const m = re.exec(l);
       if (!m) { if (M.length) M[M.length - 1].texto += '\n' + l; continue; }
-      const k = m[7].indexOf(': '); if (k < 1 || (k > 45 && m[7].slice(0, k) !== quien)) { M.push({ quien: '', texto: '' }); continue; }   // aviso de WhatsApp, no es un mensaje
+      const k = m[7].indexOf(': '); if (k < 1 || (m[7].slice(0, k) !== quien && (k > 45 || /cifrad|encrypt|meta para|from meta|temporales|c[oó]digo de seguridad|security code|m[aá]s informaci[oó]n|learn more/i.test(m[7].slice(0, k))))) { M.push({ quien: '', texto: '' }); continue; }   // aviso de WhatsApp, no es un mensaje
       let h = +m[4]; if (m[6]) h = h % 12 + (m[6].toLowerCase() === 'p' ? 12 : 0);
       M.push({ quien: m[7].slice(0, k), texto: m[7].slice(k + 2), fecha: (m[3].length === 2 ? '20' + m[3] : m[3]) + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0'), hora: String(h).padStart(2, '0') + ':' + m[5] }); }
     const V = M.filter(m => m.quien && m.texto.trim()); if (!quien && V[0]) quien = V[0].quien; if (!quien || !V.length) return null;
