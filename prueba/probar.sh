@@ -31,7 +31,7 @@ toca "Enviar texto"; sleep 4; foto 6-directo
 ok "chat exportado: marca solo el baño y va directo a ese número" '[ $(visto "ABRE numero 573000000000 texto Baño adicional de prueba") = 1 ]'
 ok "queda el contacto con fecha, hora, mensaje y respuesta" 'reg | grep -q "\"hora\":\"07:31\"" && reg | grep -q "info del aframe" && reg | grep -q "\"respuestas\":\[{\"fecha\":\"2026-12-29\",\"hora\":\"07:40\"" && reg | grep -q "\"contenido\":\[\"Baño\"\]"'
 T=$(printf '28/12/26, 7:31 p. m. - Ana Prueba: Hola, info del aframe\n' | base64 -w0)
-adb shell am start -W -f 0x10008000 -n $W/.Chat --es exporta "Ana_Prueba" --es texto "$T" >/dev/null; sleep 7; toca "Enviar [0-9]"; sleep 4
+adb shell am start -W -f 0x10008000 -n $W/.Chat --es exporta "Ana_Prueba" --es texto "$T" >/dev/null; sleep 7; foto 6b-ana; adb shell dumpsys activity activities | grep -E "ResumedActivity|Hist " | head -8 > build/ana.txt; adb logcat -d | grep -iE "campana|Background activity|chromium" | tail -25 >> build/ana.txt; toca "Enviar [0-9]"; cp build/u.xml build/ana.xml; foto 6c-ana; sleep 4
 ok "contacto con nombre guardado: registra y se escoge en WhatsApp" '[ $(visto "RECIBE 2 imagenes, jid null") = 2 ] && reg | grep -q "Ana Prueba"'
 adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; toca "Contactos"; sleep 2; foto 7-contactos; toca ".57 300 000 0000"; sleep 2; foto 8-contacto
 adb logcat -d | grep -A3 -E "FATAL EXCEPTION|chromium.*Uncaught" | grep -E "Process: (co.handeress|com.whatsapp)|Uncaught" | head -20 | tee build/errores.txt; adb logcat -d -s FALSO:V > build/falso.txt; reg > build/registros.json; ok "no se cayó" '[ ! -s build/errores.txt ]'
